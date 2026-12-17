@@ -18,7 +18,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // shortcut: the debug key is fine for your own phone; the Play Store needs a real one.
+            // shortcut: every computer has its own debug key; updates to a shared app need one fixed key.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
