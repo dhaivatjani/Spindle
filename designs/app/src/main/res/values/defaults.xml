@@ -1,0 +1,7 @@
+<resources>
+    <!-- How far the song title climbs over the bottom of the cover. -->
+    <dimen name="panel_overlap">0dp</dimen>
+    <dimen name="top_bar_height">56dp</dimen>
+    <!-- True lets the cover fill the width of the player and crop, instead of staying square. -->
+    <bool name="wide_cover">false</bool>
+</resources>

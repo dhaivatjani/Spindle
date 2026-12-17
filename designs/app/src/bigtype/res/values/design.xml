@@ -1,0 +1,97 @@
+<resources>
+    <color name="ground">#000000</color>
+    <color name="ink">#FFFFFF</color>
+    <color name="ink_dim">#8CFFFFFF</color>
+    <color name="text_secondary">#A6A6AE</color>
+    <color name="tab_idle">#73737D</color>
+    <color name="accent">#8FD3FF</color>
+    <color name="mini_ground">#000000</color>
+    <color name="sheet_ground">#000000</color>
+    <color name="status_bar">@android:color/transparent</color>
+    <color name="dragged_row">#26262B</color>
+    <color name="no_cover">#000000</color>
+    <color name="launcher_back">#1C2A33</color>
+    <color name="launcher_note">#8FD3FF</color>
+
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:alertDialogTheme">@style/DialogTheme</item>
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@color/status_bar</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="DialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+
+    <style name="PageTitle">
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">34sp</item>
+    </style>
+
+    <style name="TabScroller">
+    </style>
+
+    <style name="Tab">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">84dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:letterSpacing">-0.04</item>
+        <item name="android:textColor">@color/tab_text</item>
+        <item name="android:textSize">68sp</item>
+    </style>
+
+    <style name="SongList">
+        <item name="android:divider">@null</item>
+    </style>
+
+    <style name="Pill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:textSize">24sp</item>
+    </style>
+
+    <style name="CoverFrame">
+        <item name="android:paddingStart">84dp</item>
+        <item name="android:foreground">@drawable/cover_shade</item>
+    </style>
+
+    <style name="Cover">
+        <item name="android:layout_gravity">end|center_vertical</item>
+        <item name="android:background">@color/ground</item>
+    </style>
+
+    <style name="SheetTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:letterSpacing">-0.04</item>
+        <item name="android:lineSpacingMultiplier">0.9</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <style name="SheetArtist" parent="@style/ScrollingText">
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">19sp</item>
+    </style>
+
+</resources>

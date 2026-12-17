@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Big Type</string>
+    <string name="library"></string>
+    <string name="songs">songs</string>
+    <string name="playlists">playlists</string>
+    <string name="artists">artists</string>
+    <string name="albums">albums</string>
+    <string name="genres">genres</string>
+    <string name="play">play</string>
+    <string name="shuffle">shuffle</string>
+    <string name="new_playlist">new playlist</string>
+</resources>

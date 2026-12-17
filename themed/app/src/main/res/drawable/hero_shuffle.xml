@@ -1,0 +1,2 @@
+<!-- Big Type has bare icons, so this only shows a touch. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33FFFFFF" />

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
+
+    <EditText
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:imeOptions="actionNext|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="text|textCapWords|textNoSuggestions"
+        android:textColor="@color/ink"
+        android:textColorHint="@color/text_secondary"
+        android:textSize="17sp" />
+</LinearLayout>
