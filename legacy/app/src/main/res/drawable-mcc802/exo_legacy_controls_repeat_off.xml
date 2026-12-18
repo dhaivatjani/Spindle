@@ -1,0 +1,11 @@
+<!-- drawable/exo_legacy_controls_repeat_off.xml in this look's colours: Android 4 gets icons drawn ahead, in one colour. -->
+<!-- Replaces the Media3 icon of the same name: brighter when off, dot when on. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="28"
+    android:viewportHeight="28">
+    <group android:translateX="2" android:translateY="2">
+        <path android:fillColor="#8CFFFFFF" android:pathData="M7,7h10v3l4,-4l-4,-4v3H5v6h2zM17,17H7v-3l-4,4l4,4v-3h12v-6h-2z" />
+    </group>
+</vector>

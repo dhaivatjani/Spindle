@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="@dimen/tile_corner" />
+    <solid android:color="@color/tile" />
+</shape>

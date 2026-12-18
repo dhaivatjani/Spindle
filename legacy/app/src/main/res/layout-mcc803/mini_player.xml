@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="76dp"
+    android:gravity="center_vertical"
+    android:paddingLeft="12dp"
+    android:paddingRight="10dp">
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginRight="12dp"
+        android:layout_weight="1">
+
+        <!-- Sits under the title's frame, so touches never reach it. -->
+        <com.localplayer.MiniDial
+            android:id="@id/exo_progress"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="10dp"
+            android:focusable="false"
+            android:importantForAccessibility="no" />
+
+        <FrameLayout
+            android:id="@+id/mini_frame"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingBottom="30dp">
+
+        <LinearLayout
+            android:id="@+id/mini_peek"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="0dp"
+            android:visibility="invisible">
+
+            <ImageView
+                android:id="@+id/mini_peek_cover"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/mini_peek_title"
+                style="@style/ScrollingText"
+                android:textColor="@color/ink"
+                android:fontFamily="sans-serif-condensed"
+                app:legacyFont="sans-serif-condensed"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/mini_song"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="0dp">
+
+            <ImageView
+                android:id="@+id/mini_cover"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/mini_title"
+                style="@style/ScrollingText"
+                android:textColor="@color/ink"
+                android:fontFamily="sans-serif-condensed"
+                app:legacyFont="sans-serif-condensed"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+        </FrameLayout>
+    </FrameLayout>
+
+        <ImageButton
+            android:id="@id/exo_play"
+            style="@style/IconButton"
+            android:scaleType="fitCenter"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/exo_controls_play_description"
+            android:paddingLeft="4dp"
+            android:paddingTop="13dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="17dp"
+            android:src="@drawable/ic_play"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:background="@drawable/key" />
+
+        <ImageButton
+            android:id="@id/exo_pause"
+            style="@style/IconButton"
+            android:scaleType="fitCenter"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/exo_controls_pause_description"
+            android:paddingLeft="4dp"
+            android:paddingTop="17dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="13dp"
+            android:src="@drawable/ic_pause"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:background="@drawable/key_down" />
+
+        <ImageButton
+            android:id="@id/exo_next"
+            style="@style/IconButton"
+            android:scaleType="fitCenter"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/exo_controls_next_description"
+            android:paddingLeft="4dp"
+            android:paddingTop="13dp"
+            android:paddingRight="4dp"
+            android:paddingBottom="17dp"
+            android:src="@drawable/ic_next"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:background="@drawable/key" />
+</LinearLayout>

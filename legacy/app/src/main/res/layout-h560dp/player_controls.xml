@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+
+    <com.localplayer.BigScrub
+        android:id="@id/exo_progress"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:focusable="true" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center">
+
+        <ImageButton
+            android:id="@id/exo_shuffle"
+            style="@style/IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="10dp" />
+        <ImageButton
+            android:id="@id/exo_prev"
+            style="@style/IconButton"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:contentDescription="@string/exo_controls_previous_description"
+            android:padding="12dp"
+            android:src="@drawable/ic_previous" />
+        <ImageButton
+            android:id="@id/exo_play"
+            style="@style/IconButton"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:contentDescription="@string/exo_controls_play_description"
+            android:padding="10dp"
+            android:src="@drawable/ic_play" />
+        <ImageButton
+            android:id="@id/exo_pause"
+            style="@style/IconButton"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:contentDescription="@string/exo_controls_pause_description"
+            android:padding="10dp"
+            android:src="@drawable/ic_pause" />
+        <ImageButton
+            android:id="@id/exo_next"
+            style="@style/IconButton"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:contentDescription="@string/exo_controls_next_description"
+            android:padding="12dp"
+            android:src="@drawable/ic_next" />
+        <ImageButton
+            android:id="@id/exo_repeat_toggle"
+            style="@style/IconButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="10dp" />
+    </LinearLayout>
+</LinearLayout>
