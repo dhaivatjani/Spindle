@@ -139,7 +139,7 @@ class PlaybackService : Service() {
             Notification.Builder(this, CHANNEL)
         } else Notification.Builder(this)
         return builder
-            .setSmallIcon(R.drawable.ic_play)
+            .setSmallIcon(R.drawable.ic_notification) // White on clear: ic_play is dark in most looks, unseen on a black bar.
             .setContent(view)
             .setContentIntent(openApp)
             .setDeleteIntent(PendingIntent.getService(this, 0, Intent(CLOSE, null, this, javaClass), IMMUTABLE))
