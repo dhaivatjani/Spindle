@@ -1,0 +1,11 @@
+<resources>
+    <string name="library">Library</string>
+    <string name="songs">Songs</string>
+    <string name="playlists">Playlists</string>
+    <string name="artists">Artists</string>
+    <string name="albums">Albums</string>
+    <string name="genres">Genres</string>
+    <string name="play">Play</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="new_playlist">New playlist</string>
+</resources>

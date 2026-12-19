@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain pressed colour: ripples need Android 5. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <selector>
+                    <item android:drawable="@color/dragged_row" android:state_selected="true" />
+                    <item android:drawable="@android:color/transparent" />
+                </selector>
+            </item>
+            <item>
+                <color android:color="#33808080" />
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <selector>
+                    <item android:drawable="@color/dragged_row" android:state_selected="true" />
+                    <item android:drawable="@android:color/transparent" />
+                </selector>
+            </item>
+        </layer-list>
+    </item>
+</selector>

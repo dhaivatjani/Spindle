@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Media3's control view offered, for the layouts made for it. -->
+<resources>
+    <item name="exo_play" type="id" />
+    <item name="exo_pause" type="id" />
+    <item name="exo_next" type="id" />
+    <item name="exo_prev" type="id" />
+    <item name="exo_shuffle" type="id" />
+    <item name="exo_repeat_toggle" type="id" />
+    <item name="exo_progress" type="id" />
+    <item name="exo_position" type="id" />
+    <item name="exo_duration" type="id" />
+
+    <declare-styleable name="Controls">
+        <attr name="controller_layout_id" format="reference" />
+        <attr name="show_shuffle_button" format="boolean" />
+        <attr name="show_timeout" format="integer" />
+        <attr name="repeat_toggle_modes">
+            <flag name="none" value="0" />
+            <flag name="one" value="1" />
+            <flag name="all" value="2" />
+        </attr>
+    </declare-styleable>
+
+    <!-- A copy of android:fontFamily that Android 4.0 can read; see Fonts. -->
+    <attr name="legacyFont" format="string" />
+    <declare-styleable name="LegacyFont">
+        <attr name="android:textStyle" />
+        <attr name="legacyFont" />
+    </declare-styleable>
+
+    <string name="exo_controls_play_description">Play</string>
+    <string name="exo_controls_pause_description">Pause</string>
+    <string name="exo_controls_next_description">Next</string>
+    <string name="exo_controls_previous_description">Previous</string>
+    <string name="exo_controls_shuffle_on_description">Shuffle on</string>
+    <string name="exo_controls_shuffle_off_description">Shuffle off</string>
+    <string name="exo_controls_repeat_off_description">Repeat off</string>
+    <string name="exo_controls_repeat_one_description">Repeat one</string>
+    <string name="exo_controls_repeat_all_description">Repeat all</string>
+</resources>
