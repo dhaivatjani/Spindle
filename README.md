@@ -63,16 +63,16 @@ A song is only added once you slide it 40% of the way across. Let go earlier to 
     <th width="25%">Dial</th>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/android-4/default-list.png" alt="Song list in Default on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/big-type-list.png" alt="Song list in Big Type on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/crate-list.png" alt="Song list in Crate on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/dial-list.png" alt="Song list in Dial on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/default-list.jpg" alt="Song list in Default on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/big-type-list.jpg" alt="Song list in Big Type on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/crate-list.jpg" alt="Song list in Crate on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/dial-list.jpg" alt="Song list in Dial on the Xperia mini"></td>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/android-4/default-player.png" alt="Player in Default on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/big-type-player.png" alt="Player in Big Type on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/crate-player.png" alt="Player in Crate on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/dial-player.png" alt="Player in Dial on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/default-player.jpg" alt="Player in Default on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/big-type-player.jpg" alt="Player in Big Type on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/crate-player.jpg" alt="Player in Crate on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/dial-player.jpg" alt="Player in Dial on the Xperia mini"></td>
   </tr>
 </table>
 
