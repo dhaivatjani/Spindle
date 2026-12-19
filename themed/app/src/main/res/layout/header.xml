@@ -46,4 +46,26 @@
         android:paddingStart="12dp"
         android:text="@string/new_playlist"
         android:visibility="gone" />
+
+    <Button
+        android:id="@+id/from_spotify"
+        style="@style/Pill"
+        android:layout_width="match_parent"
+        android:layout_marginTop="8dp"
+        android:layout_weight="0"
+        android:gravity="center"
+        android:paddingStart="12dp"
+        android:text="@string/from_spotify"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/refresh_photos"
+        style="@style/Pill"
+        android:layout_width="match_parent"
+        android:layout_marginTop="8dp"
+        android:layout_weight="0"
+        android:gravity="center"
+        android:paddingStart="12dp"
+        android:text="@string/refresh_photos"
+        android:visibility="gone" />
 </LinearLayout>

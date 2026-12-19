@@ -7,7 +7,7 @@ android {
     namespace = "com.localplayer"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.localplayer.themed"
+        applicationId = "com.localplayer.spotify" // Beside the offline Spindle, not over it.
         minSdk = 22
         targetSdk = 36
         versionCode = 1

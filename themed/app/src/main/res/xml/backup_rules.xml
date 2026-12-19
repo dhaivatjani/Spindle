@@ -1,0 +1,4 @@
+<!-- The Spotify login stays on this phone. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="spotify.xml" />
+</full-backup-content>

@@ -1,10 +1,15 @@
 package com.localplayer
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
@@ -15,6 +20,8 @@ import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.Callable
@@ -56,7 +63,8 @@ class Covers(private val resolver: ContentResolver) {
         workers.shutdownNow()
     }
 
-    private fun decode(uri: Uri, size: Int) = decodeCover(resolver, uri, size)
+    private fun decode(uri: Uri, size: Int) =
+        if (uri.isPlaylistCover) drawPlaylistCover(resolver, uri, size) else decodeCover(resolver, uri, size)
 
     /** Outlives the screen, so reopening the app while music plays shows covers at once. */
     private companion object {
@@ -73,6 +81,49 @@ fun decodeCover(resolver: ContentResolver, uri: Uri, size: Int): Bitmap? {
     options.inSampleSize = sampleSize(options.outWidth, options.outHeight, size)
     options.inJustDecodeBounds = false
     return resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
+}
+
+/** As a file no larger than needed. */
+fun jpeg(picture: Bitmap): ByteArray {
+    val scale = 1000f / maxOf(picture.width, picture.height)
+    val small = if (scale >= 1) picture else Bitmap.createScaledBitmap(
+        picture, (picture.width * scale).toInt().coerceAtLeast(1), (picture.height * scale).toInt().coerceAtLeast(1), true
+    )
+    return ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+}
+
+/** A picture the person chose, turned upright: cameras only note which way they were held. */
+@SuppressLint("ExifInterface") // The library is for reading streams, and this reads a file.
+fun readPicture(context: Context, uri: Uri): Bitmap {
+    val resolver = context.contentResolver
+    if (Build.VERSION.SDK_INT >= 28) {
+        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.setTargetSampleSize(sampleSize(info.size.width, info.size.height, 800))
+        }
+    }
+    val copy = File.createTempFile("picture", null, context.cacheDir)
+    try {
+        resolver.openInputStream(uri)!!.use { from -> copy.outputStream().use(from::copyTo) }
+        val picture = decodeCover(resolver, Uri.fromFile(copy), 800) ?: throw IOException("Not a picture: $uri")
+        val turn = when (ExifInterface(copy.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return picture
+        }
+        return Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, Matrix().apply { postRotate(turn) }, true)
+    } finally {
+        copy.delete()
+    }
+}
+
+/** The colour that stands for a [cover], or one that goes with its [uri] if it has none. */
+fun colourOf(cover: Bitmap?, uri: Uri?): Int {
+    if (cover == null) return fallbackColour(uri.hashCode())
+    val pixels = IntArray(24 * 24)
+    Bitmap.createScaledBitmap(cover, 24, 24, true).getPixels(pixels, 0, 24, 0, 0, 24, 24)
+    return coverColour(pixels)
 }
 
 /**

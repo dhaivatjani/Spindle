@@ -86,13 +86,6 @@ object Crate : Design {
             is InkedBar -> view.ink = ink
         }
     }
-
-    private fun colourOf(cover: Bitmap?, uri: Uri?): Int {
-        if (cover == null) return fallbackColour(uri.hashCode())
-        val pixels = IntArray(24 * 24)
-        Bitmap.createScaledBitmap(cover, 24, 24, true).getPixels(pixels, 0, 24, 0, 0, 24, 24)
-        return coverColour(pixels)
-    }
 }
 
 abstract class InkedBar(context: Context, attrs: AttributeSet?) : ScrubBar(context, attrs) {

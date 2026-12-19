@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ComponentName
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -24,6 +25,7 @@ import android.text.TextWatcher
 import android.view.ContextThemeWrapper
 import android.view.GestureDetector
 import android.view.Gravity
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -31,9 +33,11 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
+import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.GridView
 import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -53,6 +57,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.media3.ui.LegacyPlayerControlView
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
 import com.google.common.util.concurrent.ListenableFuture
@@ -86,11 +91,11 @@ class MainActivity : Activity() {
     private val swipeFrame by perLook { findViewById<SideSwipeFrame>(R.id.swipe_frame) }
     private val peekList by perLook { findViewById<ListView>(R.id.peek_songs) }
     private val peekHeader by perLook { newHeader() }
-    private val peekAdapter by perLook { RowAdapter(covers, thumbnail, look.design, { _, _ -> }) }
+    private val peekAdapter by perLook { RowAdapter(covers, photos, thumbnail, look.design, { _, _ -> }) }
     private val queueHint by perLook { findViewById<TextView>(R.id.queue_hint) }
     /** An album page's big cover, title and buttons, in place of [header]. */
     private val hero by perLook { layoutInflater.inflate(R.layout.album_header, list, false) }
-    private val heroCover by perLook { findViewById<View>(R.id.hero_cover) }
+    private val heroCover by perLook { findViewById<ImageView>(R.id.hero_cover) }
     private val heroShade by perLook { findViewById<View>(R.id.hero_shade) }
     private val topBar by perLook { findViewById<View>(R.id.top_bar) }
     private val topBarHeight by perLook { topBar.layoutParams.height }
@@ -103,12 +108,14 @@ class MainActivity : Activity() {
     private val queueButton by perLook { findViewById<ImageButton>(R.id.queue) }
     private val queueList by perLook { findViewById<RecyclerView>(R.id.queue_list) }
     private val heart by perLook { findViewById<ImageButton>(R.id.favourite) }
+    private val addTo by perLook { findViewById<ImageButton>(R.id.add_to) }
     private val controls by perLook { findViewById<LegacyPlayerControlView>(R.id.controls) }
     private val covers by lazy { Covers(contentResolver) }
+    private val photos by lazy { ArtistPhotos(this, Spotify(getSharedPreferences("spotify", MODE_PRIVATE))) }
     private val thumbnail by lazy { (50 * resources.displayMetrics.density).toInt() }
-    private val adapter by perLook { RowAdapter(covers, thumbnail, look.design, ::showRowMenu) { goTo(it.opens) } }
+    private val adapter by perLook { RowAdapter(covers, photos, thumbnail, look.design, ::showRowMenu) { goTo(it.opens) } }
     private val queueAdapter by perLook {
-        QueueAdapter(RowAdapter(covers, thumbnail, look.design, ::showRowMenu), ::playQueued) { from, to ->
+        QueueAdapter(RowAdapter(covers, photos, thumbnail, look.design, ::showRowMenu), ::playQueued) { from, to ->
             controller?.moveMediaItem(from, to)
         }
     }
@@ -120,7 +127,7 @@ class MainActivity : Activity() {
     private val miniTitle by perLook { findViewById<TextView>(R.id.mini_title) }
     private val miniPeekCover by perLook { findViewById<ImageView>(R.id.mini_peek_cover) }
     private val miniPeekTitle by perLook { findViewById<TextView>(R.id.mini_peek_title) }
-    private val playlists by lazy { Playlists(this) }
+    private lateinit var playlists: Playlists
     private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
 
     private lateinit var connection: ListenableFuture<MediaController>
@@ -130,6 +137,9 @@ class MainActivity : Activity() {
     private var page: Page? = null
     private val history = ArrayDeque<Place>()
     private var onScreen = false
+
+    /** The playlist a picture is being chosen for, in another app. */
+    private var pictureFor: String? = null
     private var playerRequested = false
     private var queueOpen = false
     private var shownCover: Uri? = null
@@ -180,13 +190,22 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC // Otherwise the keys change the ringtone while paused.
+        playlists = Playlists(this) // connect() below shows the playing song, which reads playlists, before onStart.
         setUpScreen()
+        photos // Clears out old ones.
+        PhotoJob.schedule(this)
         connect()
         if (savedInstanceState == null) readIntent(intent)
+        pictureFor = savedInstanceState?.getString("pictureFor")
         // Before Android 6 the permission is granted at install.
         if (Build.VERSION.SDK_INT >= 23 && savedInstanceState == null && !hasPermission()) {
             requestPermissions(arrayOf(permission), 0)
         }
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("pictureFor", pictureFor)
     }
 
     private fun setUpScreen() {
@@ -270,11 +289,17 @@ class MainActivity : Activity() {
         }
         tabs.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scrollToTab() } // Rotation resizes them.
         findViewById<View>(R.id.back).setOnClickListener { goBack() }
-        findViewById<View>(R.id.search).setOnClickListener {
-            goTo(Page.Search(""))
+        fun openSearch(search: Page.Search) {
+            goTo(search)
             searchField.setText("")
             searchField.requestFocus()
             keyboard().showSoftInput(searchField, 0)
+        }
+        findViewById<View>(R.id.search).setOnClickListener {
+            openSearch(Page.Search("", within = (page as? Page.Detail)?.key.takeIf { inPlaylist }))
+        }
+        findViewById<View>(R.id.add_songs).setOnClickListener {
+            (page as? Page.Detail)?.let { openSearch(Page.Search("", addTo = it.key)) }
         }
         viewMode.setOnClickListener {
             settings.edit().putBoolean("grid", !settings.getBoolean("grid", false)).apply()
@@ -283,10 +308,15 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.theme).setOnClickListener { chooseTheme() }
         findViewById<View>(R.id.more_options).setOnClickListener { anchor ->
             val album = (page as? Page.Detail)?.takeIf { it.tab == Tab.ALBUMS }?.key
+            val queueable = showsHero
+            val playlist = (page as? Page.Detail)?.takeIf { it.tab == Tab.PLAYLISTS }?.key
             showMenu(
                 anchor,
+                *queueItems(if (queueable) shownSongs() else emptyList()),
                 if (album != null) R.string.edit_album to { edit(EditActivity.forAlbum(this, album.toLong())) } else null,
-                R.string.sort_by to ::chooseSort,
+                if (playlist != null && showsHero) R.string.change_cover to { chooseCover(playlist) } else null,
+                if (playlist != null) R.string.song_order to { chooseOrder(playlist) } else R.string.sort_by to ::chooseSort,
+                if (playlist != null && shownSongs().size > 1) R.string.edit_order to { editOrder(playlist) } else null,
                 R.string.sleep_timer to ::chooseSleepTimer,
                 R.string.up_next to ::openQueue
             )
@@ -327,6 +357,21 @@ class MainActivity : Activity() {
         play.setOnClickListener { playAll(shuffled = false) }
         shuffle.setOnClickListener { playAll(shuffled = true) }
         header.findViewById<View>(R.id.new_playlist).setOnClickListener { askForNewPlaylist { render() } }
+        header.findViewById<View>(R.id.from_spotify).setOnClickListener {
+            startActivity(Intent(this, SpotifyActivity::class.java))
+        }
+        header.findViewById<View>(R.id.refresh_photos).setOnClickListener {
+            PhotoJob.refresh(this)
+            val until = Spotify(getSharedPreferences("spotify", MODE_PRIVATE)).pausedUntil
+            val text = if (until > System.currentTimeMillis()) {
+                getString(R.string.photos_paused, android.text.format.DateFormat.getTimeFormat(this).format(until))
+            } else getString(R.string.refreshing_photos)
+            Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+        }
+        hero.findViewById<View>(R.id.sync).setOnClickListener {
+            val name = (page as? Page.Detail)?.key ?: return@setOnClickListener
+            startActivity(Intent(this, SpotifyActivity::class.java).putExtra(SpotifyActivity.SYNC, name))
+        }
         list.adapter = adapter
         peekList.addHeaderView(peekHeader, null, false)
         peekList.adapter = peekAdapter
@@ -334,7 +379,7 @@ class MainActivity : Activity() {
         swipeFrame.onDrag = { direction, x, y ->
             when {
                 mini.isShown && y >= mini.top -> null // It has swipes of its own.
-                page !is Page.Detail -> tabDrag(direction)
+                (page as? Page.Search)?.hasTabs ?: (page == null) -> tabDrag(direction)
                 direction == PREVIOUS -> queueDrag(x, y)
                 else -> null
             }
@@ -356,8 +401,12 @@ class MainActivity : Activity() {
             when (val row = adapter.rows[index]) {
                 is Row.OfGroup -> goTo(row.opens)
                 is Row.OfSong -> {
+                    val playlist = (page as? Page.Search)?.addTo
+                    if (playlist != null) return@setOnItemClickListener pick(playlist, row.song)
                     hideKeyboard()
-                    playFrom(shownSongs(), index)
+                    val within = (page as? Page.Search)?.within ?: return@setOnItemClickListener playFrom(shownSongs(), index)
+                    val songs = songsOf(Page.Detail(Tab.PLAYLISTS, within)) // The rest of the playlist follows.
+                    playFrom(songs, songs.indexOf(row.song))
                 }
             }
         }
@@ -395,7 +444,7 @@ class MainActivity : Activity() {
         }, done = { went ->
             row.translationX = 0f
             queueHint.show(false)
-            if (went) addToQueue(song)
+            if (went) addToQueue(listOf(song))
         })
     }
 
@@ -435,6 +484,7 @@ class MainActivity : Activity() {
         look.design.setUp(slider)
         slider.onOpening = {
             hideKeyboard()
+            if (queueOpen) showQueue(false) // Coming back always shows the cover; openQueue asks for the list after.
             // A restored song has no known length until it is prepared.
             controller?.run { if (playbackState == Player.STATE_IDLE) prepare() }
         }
@@ -454,6 +504,7 @@ class MainActivity : Activity() {
         heart.setOnClickListener {
             currentId()?.let(::toggleFavourite)
         }
+        addTo.setOnClickListener { currentId()?.let(::choosePlaylists) }
         coverSwiper = SongSwiper(
             findViewById(R.id.cover_frame), largeCover, coverPeek, null,
             fillPeek = { direction ->
@@ -529,6 +580,8 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        playlists = Playlists(this) // SpotifyActivity may have added one.
+        if (library != null && shownTab == Tab.PLAYLISTS) renderInPlace()
         onScreen = true
         refresh()
         if ((controller as? MediaController)?.isConnected == false) { // The service was stopped meanwhile.
@@ -572,6 +625,7 @@ class MainActivity : Activity() {
         mini.player = null
         MediaController.releaseFuture(connection)
         covers.close()
+        photos.close()
         super.onDestroy()
     }
 
@@ -694,7 +748,7 @@ class MainActivity : Activity() {
             Tab.ALBUMS -> albums
             Tab.GENRES -> genres
             Tab.PLAYLISTS -> playlists.names.map { name ->
-                Group(name, playlistTitle(name), null, playlists[name].mapNotNull(byId::get))
+                Group(name, playlistTitle(name), null, playlistSongs(name, byId))
             }
             Tab.SONGS -> emptyList()
         }
@@ -705,7 +759,10 @@ class MainActivity : Activity() {
         val subtitle =
             if (tab == Tab.ALBUMS) (group.artist ?: getString(R.string.various_artists)) + if (short) "" else " • $count"
             else count
-        Row.OfGroup(group.title, subtitle, group.songs.firstOrNull(), Page.Detail(tab, group.key))
+        val cover =
+            if (tab == Tab.PLAYLISTS) playlists.picture(group.key) ?: playlistCover(playlists.design(group.key), null, group.songs)
+            else group.songs.firstOrNull()?.artUri
+        Row.OfGroup(group.title, subtitle, cover, Page.Detail(tab, group.key), tab == Tab.PLAYLISTS && playlists.source(group.key) != null)
     }
 
     private fun rowsFor(page: Page?, tab: Tab): List<Row> {
@@ -716,7 +773,10 @@ class MainActivity : Activity() {
                 else rowsOf(tab, groups(tab), short = showsTiles(tab))
             is Page.Detail -> groups(page.tab).find { it.key == page.key }?.songs.orEmpty().map { Row.OfSong(it) }
             is Page.Search ->
-                if (page.tab == Tab.SONGS) library.search(page.query).map { Row.OfSong(it) }
+                if (page.within != null) songsOf(Page.Detail(Tab.PLAYLISTS, page.within))
+                    .let { if (page.query.isBlank()) it else it.matching(page.query, Song::searchKey) }.map { Row.OfSong(it) }
+                else if (page.addTo != null && page.query.isBlank()) library.songs.map { Row.OfSong(it) }
+                else if (page.tab == Tab.SONGS) library.search(page.query).map { Row.OfSong(it) }
                 else rowsOf(page.tab, groups(page.tab).matching(page.query) { it.searchKey }, short = false)
         }
     }
@@ -749,22 +809,30 @@ class MainActivity : Activity() {
         }
     }
 
-    private val showsHero get() = library != null && (page as? Page.Detail)?.tab == Tab.ALBUMS
+    private val inPlaylist get() = library != null && (page as? Page.Detail)?.tab == Tab.PLAYLISTS
+
+    private val showsHero get() = heroBehindBar || onArtist
+
+    private val heroBehindBar get() = inPlaylist || library != null && (page as? Page.Detail)?.tab == Tab.ALBUMS
+
+    /** The picture stays clear of the top bar here: Spotify wants nothing on top of its photos. */
+    private val onArtist get() = library != null && (page as? Page.Detail)?.tab == Tab.ARTISTS
 
     /** Lets the big cover run up behind the top bar and the clock. */
     private fun arrangeHero() {
-        val up = if (showsHero) statusBar else 0
+        val up = if (heroBehindBar) statusBar else 0
         val bar = topBarHeight + up
         libraryView.setPadding(libraryView.paddingLeft, statusBar - up, libraryView.paddingRight, libraryView.paddingBottom)
         topBar.setPadding(topBar.paddingLeft, up, topBar.paddingRight, 0)
         topBar.layoutParams = topBar.layoutParams.apply { height = bar }
-        topBar.translationZ = if (showsHero) 1f else 0f
+        topBar.translationZ = if (heroBehindBar) 1f else 0f
         val content = list.parent as View
         content.layoutParams = (content.layoutParams as LinearLayout.LayoutParams).apply {
-            topMargin = if (showsHero) -bar else 0
-            height = if (showsHero) bar else 0 // The bar's share comes on top, or the list would end too early.
+            topMargin = if (heroBehindBar) -bar else 0
+            height = if (heroBehindBar) bar else 0 // The bar's share comes on top, or the list would end too early.
         }
-        if (!showsHero) {
+        if (!heroBehindBar) {
+            heroCover.translationY = 0f
             topBar.background = null
             pageTitle.alpha = 1f
             tintTopBar(null)
@@ -773,7 +841,7 @@ class MainActivity : Activity() {
 
     /** The cover moves slower than the list, and the top bar fills in as it leaves. */
     private fun followHero() {
-        if (!showsHero) return
+        if (!heroBehindBar) return
         val cover = heroCover
         val gone = when {
             list.firstVisiblePosition > 0 -> 1f
@@ -794,20 +862,89 @@ class MainActivity : Activity() {
     }
 
     private fun tintTopBar(colour: Int?) {
-        for (id in listOf(R.id.back, R.id.search, R.id.more_options)) findViewById<ImageButton>(id).run {
+        for (id in listOf(R.id.back, R.id.add_songs, R.id.search, R.id.more_options)) findViewById<ImageButton>(id).run {
             if (colour == null) clearColorFilter() else setColorFilter(colour)
         }
     }
 
-    private fun fillHero(album: Group) {
-        hero.findViewById<TextView>(R.id.hero_title).text = album.title
+    private fun fillPlaylistHero(playlist: Group) {
+        val picture = playlists.picture(playlist.key)
+        hero.findViewById<TextView>(R.id.hero_title).run {
+            text = playlist.title
+            show(isLandscape || picture != null) // Otherwise the cover has it.
+        }
         hero.findViewById<TextView>(R.id.hero_artist).run {
+            val isEmpty = playlist.songs.isEmpty()
+            isSingleLine = !isEmpty
+            text = if (isEmpty) getString(R.string.empty_playlist)
+            else resources.getQuantityString(R.plurals.song_count, playlist.songs.size, playlist.songs.size)
+            isClickable = false
+        }
+        for (id in listOf(R.id.hero_play, R.id.hero_shuffle)) hero.findViewById<View>(id).show(playlist.songs.isNotEmpty())
+        hero.findViewById<View>(R.id.sync).show(playlists.source(playlist.key) != null)
+        // In landscape only the middle of the cover shows, so the name would be cut off.
+        val cover = picture ?: playlistCover(playlists.design(playlist.key), playlist.title.takeIf { !isLandscape }, playlist.songs)
+        val size = resources.displayMetrics.run { minOf(widthPixels, heightPixels) }
+        hero.findViewById<ImageView>(R.id.hero_cover).run {
+            covers.into(this, cover, size)
+            setOnClickListener { chooseCover(playlist.key) }
+            contentDescription = "${playlist.title}, ${getString(R.string.change_cover)}"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+    }
+
+    /** A song's cover, until there is a photo. */
+    private fun fillArtistHero(artist: Group) {
+        hero.findViewById<View>(R.id.sync).show(false)
+        for (id in listOf(R.id.hero_play, R.id.hero_shuffle)) hero.findViewById<View>(id).show(true)
+        hero.findViewById<View>(R.id.hero_title).show(false) // The top bar has it.
+        hero.findViewById<TextView>(R.id.hero_artist).run {
+            isSingleLine = true
+            text = resources.getQuantityString(R.plurals.song_count, artist.songs.size, artist.songs.size)
+            isClickable = false
+        }
+        heroCover.isClickable = false
+        heroCover.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        covers.into(heroCover, artist.songs[0].artUri, COVER_SIZE)
+        val open = page
+        // The small one is often here already, but may also come last.
+        var isSharp = false
+        for (size in listOf(COVER_SIZE, null)) photos.load(artist.title, size, { page == open && !isSharp }) { photo ->
+            isSharp = size == null
+            heroCover.tag = photo.link // So the song's cover does not come over it.
+            heroCover.setImageBitmap(photo.picture)
+            hero.findViewById<View>(R.id.hero_source).run {
+                show(true)
+                setOnClickListener {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, photo.link))
+                    } catch (_: ActivityNotFoundException) {
+                        toast(getString(R.string.no_browser))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun fillHero(album: Group) {
+        hero.findViewById<View>(R.id.sync).show(false)
+        for (id in listOf(R.id.hero_play, R.id.hero_shuffle)) hero.findViewById<View>(id).show(true)
+        hero.findViewById<TextView>(R.id.hero_title).run {
+            text = album.title
+            show(true)
+        }
+        hero.findViewById<TextView>(R.id.hero_artist).run {
+            isSingleLine = true
             val count = resources.getQuantityString(R.plurals.song_count, album.songs.size, album.songs.size)
             text = "${album.artist ?: getString(R.string.various_artists)} • $count"
             setOnClickListener { album.artist?.let { goTo(Page.Detail(Tab.ARTISTS, it.lowercase())) } }
             isClickable = album.artist != null
         }
-        covers.into(hero.findViewById(R.id.hero_cover), album.songs[0].artUri, COVER_SIZE)
+        hero.findViewById<ImageView>(R.id.hero_cover).run {
+            covers.into(this, album.songs[0].artUri, COVER_SIZE)
+            isClickable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
     }
 
     /** Puts a page in a list. The peeking tab uses this too. */
@@ -820,10 +957,15 @@ class MainActivity : Activity() {
         val playable = songs > 0 && page !is Page.Search
         header.findViewById<View>(R.id.play_buttons).show(playable)
         header.findViewById<TextView>(R.id.count).run {
-            show(playable)
-            text = resources.getQuantityString(R.plurals.song_count, songs, songs)
+            val credit = page == null && tab == Tab.ARTISTS && photos.available
+            show(playable || credit)
+            text = if (credit) getString(R.string.photos_from_spotify)
+            else resources.getQuantityString(R.plurals.song_count, songs, songs)
         }
-        header.findViewById<View>(R.id.new_playlist).show(page == null && tab == Tab.PLAYLISTS && library != null)
+        header.findViewById<View>(R.id.refresh_photos).show(page == null && tab == Tab.ARTISTS && photos.available)
+        for (id in listOf(R.id.new_playlist, R.id.from_spotify)) {
+            header.findViewById<View>(id).show(page == null && tab == Tab.PLAYLISTS && library != null)
+        }
     }
 
     private fun showsTiles(tab: Tab) = tab in TILED && settings.getBoolean("grid", false)
@@ -834,12 +976,20 @@ class MainActivity : Activity() {
         viewMode.show(page == null && tab in TILED)
         viewMode.setImageResource(if (asTiles) R.drawable.ic_list else R.drawable.ic_grid)
         viewMode.contentDescription = getString(if (asTiles) R.string.show_list else R.string.show_grid)
-        adapter.numbered = showsHero
+        val addingTo = (page as? Page.Search)?.addTo
+        adapter.picked = addingTo?.let { playlists[it].toSet() }
+        adapter.numbered = library != null && (page as? Page.Detail)?.tab == Tab.ALBUMS
         fill(header, adapter, page, tab)
         val rows = adapter.rows
         header.show(!showsHero)
         hero.show(showsHero)
-        if (showsHero) groups(Tab.ALBUMS).find { it.key == (page as Page.Detail).key }?.let(::fillHero)
+        heroShade.show(heroBehindBar)
+        heroCover.scaleType = if (onArtist) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        hero.findViewById<View>(R.id.hero_source).show(false)
+        if (showsHero) (page as Page.Detail).let { open ->
+            groups(open.tab).find { it.key == open.key }
+                ?.let(when (open.tab) { Tab.ALBUMS -> ::fillHero; Tab.ARTISTS -> ::fillArtistHero; else -> ::fillPlaylistHero })
+        }
         arrangeHero()
 
         val searching = page is Page.Search
@@ -850,10 +1000,16 @@ class MainActivity : Activity() {
         }
         pageTitle.show(!searching && !(isLandscape && page == null))
         searchField.show(searching)
+        searchField.setHint(when {
+            addingTo != null -> R.string.add_songs_hint
+            (page as? Page.Search)?.within != null -> R.string.search_within_hint
+            else -> R.string.search_hint
+        })
+        findViewById<View>(R.id.add_songs).show(inPlaylist)
         findViewById<View>(R.id.search).show(!searching)
         findViewById<View>(R.id.back).show(page != null)
         findViewById<View>(R.id.theme).show(page == null) // Elsewhere the title or search needs the room.
-        tabScroller.show(page == null || searching)
+        tabScroller.show(page == null || (page as? Page.Search)?.hasTabs == true)
         lightTab(shownTab.ordinal)
         tabMarker?.moveTo(shownTab.ordinal)
         scrollToTab()
@@ -863,7 +1019,7 @@ class MainActivity : Activity() {
             rows.isNotEmpty() || library == null || searching && (page as Page.Search).query.isBlank() -> 0
             library!!.songs.isEmpty() -> R.string.no_songs
             searching -> R.string.no_matches
-            page is Page.Detail -> R.string.empty_playlist
+            page is Page.Detail -> 0 // An empty playlist says so under its cover.
             else -> R.string.nothing_tagged
         }
         message.show(problem != 0)
@@ -891,31 +1047,65 @@ class MainActivity : Activity() {
     private fun showRowMenu(anchor: View, row: Row) = when (row) {
         is Row.OfGroup -> if (row.opens.tab == Tab.ALBUMS) showMenu(
             anchor,
+            *queueItems(songsOf(row.opens)),
             R.string.edit_album to { edit(EditActivity.forAlbum(this, row.opens.key.toLong())) }
         ) else showMenu(
             anchor,
-            R.string.rename to { askForRename(row.title) },
-            R.string.delete to { confirmDelete(row.title) }
+            *queueItems(songsOf(row.opens)),
+            R.string.change_cover to { chooseCover(row.opens.key) },
+            *(if (row.opens.key == Playlists.FAVOURITES) emptyArray() else arrayOf<Pair<Int, () -> Unit>?>(
+                R.string.rename to { askForRename(row.title) },
+                R.string.delete to { confirmDelete(row.title) }
+            ))
         )
-        is Row.OfSong -> showSongMenu(anchor, row.song, row.queueIndex)
+        is Row.OfSong -> {
+            val playlist = (page as? Page.Search)?.addTo
+            if (playlist != null) pick(playlist, row.song) else showSongMenu(anchor, row.song, row.queueIndex)
+        }
+    }
+
+    private fun songsOf(page: Page.Detail) = groups(page.tab).find { it.key == page.key }?.songs.orEmpty()
+
+    private fun queueItems(songs: List<Song>): Array<Pair<Int, () -> Unit>?> =
+        if (songs.isEmpty()) emptyArray()
+        else arrayOf(R.string.play_next to { playNext(songs) }, R.string.add_to_queue to { addToQueue(songs) })
+
+    /** Puts the song in the playlist, or takes it out again. */
+    private fun pick(playlist: String, song: Song) {
+        playlists.mark(playlist, song.id, song.id !in playlists[playlist])
+        adapter.picked = playlists[playlist].toSet()
+        showCurrent()
     }
 
     private fun showSongMenu(anchor: View, song: Song, queueIndex: Int) {
-        val openPlaylist = (page as? Page.Detail)?.takeIf { it.tab == Tab.PLAYLISTS }?.key
+        val openPlaylist = (page as? Page.Search)?.within ?: (page as? Page.Detail)?.takeIf { it.tab == Tab.PLAYLISTS }?.key
         val isFavourite = song.id in playlists[Playlists.FAVOURITES]
         val queued = if (queueIndex < 0) emptyList() else upNext()
+        // Only on the playlist's own page, where the whole list shows.
+        val custom = (page as? Page.Detail)?.key
+            ?.takeIf { queueIndex < 0 && openPlaylist == it && playlists.order(it) == SongOrder.CUSTOM }
+        val shown = if (custom == null) emptyList() else shownSongs()
+        val at = shown.indexOf(song)
+        fun moveTo(place: Int): () -> Unit = {
+            playlists.move(custom!!, song.id, place)
+            render()
+        }
         val place = queued.indexOfFirst { it.queueIndex == queueIndex }
         showMenu(
             anchor,
-            if (queueIndex < 0) R.string.play_next to { playNext(song) } else null,
-            if (queueIndex < 0) R.string.add_to_queue to { addToQueue(song) } else null,
+            if (queueIndex < 0) R.string.play_next to { playNext(listOf(song)) } else null,
+            if (queueIndex < 0) R.string.add_to_queue to { addToQueue(listOf(song)) } else null,
             if (place > 1) R.string.move_up to { moveQueued(place, place - 1) } else null,
             if (place in 1 until queued.lastIndex) R.string.move_down to { moveQueued(place, place + 1) } else null,
+            if (at > 0) R.string.move_up to moveTo(at - 1) else null,
+            if (at >= 0 && at < shown.lastIndex) R.string.move_down to moveTo(at + 1) else null,
+            if (at > 1) R.string.move_to_top to moveTo(0) else null,
+            if (at >= 0 && at < shown.lastIndex - 1) R.string.move_to_bottom to moveTo(shown.lastIndex) else null,
             if (queueIndex >= 0 && queueIndex != controller?.currentMediaItemIndex) {
                 R.string.remove_from_queue to { controller?.removeMediaItem(queueIndex) ?: Unit }
             } else null,
             (if (isFavourite) R.string.remove_favourite else R.string.add_favourite) to { toggleFavourite(song.id) },
-            R.string.add_to_playlist to { choosePlaylist(song) },
+            R.string.add_to_playlist to { choosePlaylists(song.id) },
             if (openPlaylist != null && openPlaylist != Playlists.FAVOURITES) {
                 R.string.remove_from_playlist to {
                     playlists.remove(openPlaylist, song.id)
@@ -933,7 +1123,20 @@ class MainActivity : Activity() {
 
     @Deprecated("The replacement is a whole library")
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
-        if (result == RESULT_OK) refresh(edited = true)
+        if (result != RESULT_OK) return
+        if (request != PICTURE) return refresh(edited = true)
+        val uri = data?.data ?: return
+        val playlist = pictureFor ?: return
+        thread { // Pictures may come from slow places.
+            val picture = runCatching { jpeg(readPicture(this, uri)) }
+                .onFailure { Log.w("MainActivity", "Could not read $uri", it) }.getOrNull()
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (picture == null) return@runOnUiThread toast(getString(R.string.bad_picture))
+                if (playlist in playlists) playlists.setPicture(playlist, picture)
+                renderInPlace()
+            }
+        }
     }
 
     private fun toggleFavourite(id: String) {
@@ -942,21 +1145,22 @@ class MainActivity : Activity() {
         if (tab == Tab.PLAYLISTS || page is Page.Detail) render() else showCurrent()
     }
 
-    private fun choosePlaylist(song: Song) {
-        val names = playlists.names - Playlists.FAVOURITES
+    /** Every playlist, with a tick where the song is in it. Nothing changes before Done. */
+    private fun choosePlaylists(id: String, ticked: Set<String> = playlists.names.filter { id in playlists[it] }.toSet()) {
+        val names = playlists.names
+        val ticks = BooleanArray(names.size) { names[it] in ticked }
         AlertDialog.Builder(this)
             .setTitle(R.string.add_to_playlist)
-            .setItems((listOf(getString(R.string.new_playlist)) + names).toTypedArray()) { _, which ->
-                if (which == 0) askForNewPlaylist { addToPlaylist(it, song) }
-                else addToPlaylist(names[which - 1], song)
+            .setMultiChoiceItems(names.map(::playlistTitle).toTypedArray(), ticks) { _, which, tick -> ticks[which] = tick }
+            .setNeutralButton(R.string.new_playlist) { _, _ ->
+                askForNewPlaylist { choosePlaylists(id, names.filterIndexed { i, _ -> ticks[i] }.toSet() + it) }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.done) { _, _ ->
+                names.forEachIndexed { i, name -> playlists.mark(name, id, ticks[i]) }
+                render()
             }
             .show()
-    }
-
-    private fun addToPlaylist(name: String, song: Song) {
-        playlists.add(name, song.id)
-        toast(getString(R.string.added_to, name))
-        render()
     }
 
     private fun askForNewPlaylist(then: (String) -> Unit) = askForName(R.string.new_playlist, "") {
@@ -1003,6 +1207,90 @@ class MainActivity : Activity() {
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
                 playlists.delete(name)
+                render()
+            }
+            .show()
+    }
+
+    /** All designs, in the colours of this playlist. */
+    private fun chooseCover(name: String) {
+        val songs = groups(Tab.PLAYLISTS).find { it.key == name }?.songs ?: return
+        val edge = (6 * resources.displayMetrics.density).toInt()
+        val size = (100 * resources.displayMetrics.density).toInt()
+        @Suppress("DEPRECATION") // The replacement needs Android 6.
+        val accent = resources.getColor(R.color.accent)
+        val hasPicture = playlists.picture(name) != null
+        val grid = GridView(this).apply {
+            numColumns = 3
+            setPadding(edge * 2, edge * 2, edge * 2, edge)
+            clipToPadding = false
+        }
+        grid.adapter = object : BaseAdapter() {
+            override fun getCount() = PlaylistDesign.entries.size
+            override fun getItem(position: Int) = PlaylistDesign.entries[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getView(position: Int, old: View?, parent: ViewGroup) =
+                (old as TileCover? ?: TileCover(this@MainActivity, null)).apply {
+                    val design = getItem(position)
+                    setPadding(edge, edge, edge, edge)
+                    setBackgroundColor(if (!hasPicture && design == playlists.design(name)) accent else 0)
+                    contentDescription = getString(design.label)
+                    covers.into(this, playlistCover(design, null, songs), size)
+                }
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.change_cover)
+            .setView(grid)
+            .setNeutralButton(R.string.own_picture) { _, _ ->
+                pictureFor = name
+                @Suppress("DEPRECATION") // The replacement is a whole library.
+                startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), PICTURE)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        grid.setOnItemClickListener { _, _, position, _ ->
+            dialog.dismiss()
+            playlists.setDesign(name, PlaylistDesign.entries[position])
+            renderInPlace()
+        }
+    }
+
+    /** In the order chosen for the playlist. */
+    private fun playlistSongs(name: String, byId: Map<String, Song>): List<Song> = when (playlists.order(name)) {
+        SongOrder.NAME -> playlists[name].mapNotNull(byId::get).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        SongOrder.OLDEST -> playlists[name].mapNotNull(byId::get)
+        SongOrder.NEWEST -> playlists[name].asReversed().mapNotNull(byId::get)
+        SongOrder.CUSTOM -> playlists.arranged(name).mapNotNull(byId::get)
+    }
+
+    /** Drag songs into place; Save makes it the playlist's custom order. */
+    private fun editOrder(playlist: String) {
+        val songs = OrderAdapter(RowAdapter(covers, photos, thumbnail, look.design, { _, _ -> }), shownSongs())
+        val list = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = songs
+            songs.dragger.attachToRecyclerView(this)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.edit_order)
+            .setView(list)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                playlists.arrange(playlist, songs.songs.map { it.id })
+                render()
+            }
+            .show()
+    }
+
+    private fun chooseOrder(playlist: String) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.song_order)
+            .setSingleChoiceItems(
+                SongOrder.entries.map { getString(it.label) }.toTypedArray(), playlists.order(playlist).ordinal
+            ) { dialog, which ->
+                playlists.setOrder(playlist, SongOrder.entries[which])
+                if (SongOrder.entries[which] == SongOrder.CUSTOM) toast(getString(R.string.custom_order_hint))
+                dialog.dismiss()
                 render()
             }
             .show()
@@ -1123,8 +1411,8 @@ class MainActivity : Activity() {
 
     private fun openQueue() {
         if (currentId() == null) return toast(getString(R.string.empty_queue))
-        showQueue(true)
         slider.move(open = true)
+        showQueue(true)
     }
 
     /** Swaps the cover for the list of coming songs, and back. */
@@ -1179,18 +1467,18 @@ class MainActivity : Activity() {
         playFrom(songs, if (shuffled) songs.indices.random() else 0)
     }
 
-    private fun playNext(song: Song) {
+    private fun playNext(songs: List<Song>) {
         val player = controller ?: return
-        if (player.mediaItemCount == 0) return playFrom(listOf(song), 0)
-        player.addMediaItem(player.currentMediaItemIndex + 1, song.queuedItem())
+        if (player.mediaItemCount == 0) return playFrom(songs, 0)
+        player.addMediaItems(player.currentMediaItemIndex + 1, songs.map(Song::queuedItem))
         toast(getString(R.string.playing_next))
     }
 
-    private fun addToQueue(song: Song) {
+    private fun addToQueue(songs: List<Song>) {
         val player = controller ?: return
-        if (player.mediaItemCount == 0) return playFrom(listOf(song), 0)
+        if (player.mediaItemCount == 0) return playFrom(songs, 0)
         val spot = queueSpot(player.currentMediaItemIndex, player.mediaItemCount) { player.getMediaItemAt(it).isQueued }
-        player.addMediaItem(spot, song.queuedItem())
+        player.addMediaItems(spot, songs.map(Song::queuedItem))
         toast(getString(R.string.added_to_queue))
     }
 
@@ -1219,6 +1507,8 @@ class MainActivity : Activity() {
         heart.setImageResource(if (isFavourite) R.drawable.ic_heart else R.drawable.ic_heart_outline)
         heart.contentDescription =
             getString(if (isFavourite) R.string.remove_favourite else R.string.add_favourite)
+        val isAdded = playlists.names.any { it != Playlists.FAVOURITES && current.mediaId in playlists[it] }
+        addTo.setImageResource(if (isAdded) R.drawable.ic_added else R.drawable.ic_add)
         look.design.showPlaying(sheet, controller?.playWhenReady == true)
         indexBefore = controller?.currentMediaItemIndex ?: C.INDEX_UNSET
         val uri = song.artworkUri
@@ -1252,10 +1542,11 @@ class MainActivity : Activity() {
 
     private companion object {
         const val COVER_SIZE = 400
-        val TILED = listOf(Tab.ARTISTS, Tab.ALBUMS, Tab.GENRES)
-
-        fun View.show(visible: Boolean) {
-            visibility = if (visible) View.VISIBLE else View.GONE
-        }
+        const val PICTURE = 1
+        val TILED = listOf(Tab.PLAYLISTS, Tab.ARTISTS, Tab.ALBUMS, Tab.GENRES)
     }
+}
+
+fun View.show(visible: Boolean) {
+    visibility = if (visible) View.VISIBLE else View.GONE
 }

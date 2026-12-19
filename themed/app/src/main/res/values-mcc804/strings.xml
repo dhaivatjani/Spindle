@@ -8,4 +8,7 @@
     <string name="play">Play</string>
     <string name="shuffle">Shuffle</string>
     <string name="new_playlist">New playlist</string>
+    <string name="from_spotify">From Spotify</string>
+    <string name="refresh_photos">Refresh photos</string>
+    <string name="sync">Sync with Spotify</string>
 </resources>

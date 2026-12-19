@@ -21,6 +21,7 @@ import com.google.common.collect.ImmutableList
 @OptIn(UnstableApi::class)
 class AlignedNotificationProvider(private val context: Context) : MediaNotification.Provider {
     private val standard = DefaultMediaNotificationProvider.Builder(context).build()
+        .apply { setSmallIcon(R.drawable.ic_notification) } // Media3's own is black, unseen on Samsung's black bar.
 
     override fun createNotification(
         mediaSession: MediaSession,

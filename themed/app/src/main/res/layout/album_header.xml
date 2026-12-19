@@ -83,4 +83,31 @@
             android:scaleType="fitCenter"
             android:src="@drawable/ic_play" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/hero_source"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?android:attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:text="@string/photo_from_spotify"
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/sync"
+        style="@style/Pill"
+        android:layout_width="match_parent"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="10dp"
+        android:layout_weight="0"
+        android:gravity="center"
+        android:paddingStart="12dp"
+        android:text="@string/sync"
+        android:visibility="gone" />
 </LinearLayout>
