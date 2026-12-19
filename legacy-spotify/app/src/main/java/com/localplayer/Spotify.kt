@@ -1,0 +1,215 @@
+package com.localplayer
+
+import android.content.SharedPreferences
+import android.net.Uri
+import android.util.Base64
+import android.util.Log
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.net.ssl.HttpsURLConnection
+
+/** [songs] is -1 if Spotify does not say. */
+class SpotifyPlaylist(val id: String, val name: String, val owner: String, val songs: Int)
+
+/** An artist's page on Spotify, and where their photo is in two sizes. */
+class ArtistPage(val link: String, val small: String, val large: String)
+
+fun download(url: String): ByteArray {
+    val link = URL(url).openConnection() as HttpsURLConnection
+    secure(link)
+    link.connectTimeout = 15_000
+    link.readTimeout = 15_000
+    val code = link.responseCode
+    if (code != 200) throw HttpError(code, url, link.getHeaderField("Retry-After")?.toLongOrNull() ?: 60)
+    return link.inputStream.use { it.readBytes() }
+}
+
+/** The saved login no longer works, so the person has to log in again. */
+class LoggedOut : IOException("Please log in again.")
+
+/** [waitSeconds] is how long Spotify wants to be left alone, after too many requests. */
+class HttpError(val code: Int, val body: String, val waitSeconds: Long = 60) : IOException("Answered with error $code: $body")
+
+/** Seconds to leave Spotify alone after its [strikes]th "too many" in a row: doubles each time, at most a day. */
+fun pauseFor(retryAfter: Long, strikes: Int) = maxOf(retryAfter, 60L shl (strikes - 1).coerceIn(0, 11)).coerceAtMost(24 * 60 * 60)
+
+fun form(vararg fields: Pair<String, String>) =
+    fields.joinToString("&") { (name, value) -> "$name=${URLEncoder.encode(value, "UTF-8")}" }
+
+/** Logs in without a client secret (PKCE) and reads playlists. Everything but [loginPage] and [logOut] uses the network. */
+class Spotify(private val saved: SharedPreferences) {
+    private var access: String? = null
+
+    val loggedIn get() = saved.contains(REFRESH)
+
+    /** Until when Spotify told us to leave it alone. */
+    val pausedUntil get() = saved.getLong(PAUSED, 0)
+
+    /** Saved, not just remembered: Android may close the app while the browser is open. */
+    fun loginPage(): Uri {
+        val verifier = random()
+        val state = random()
+        saved.edit().putString(VERIFIER, verifier).putString(STATE, state).apply()
+        val hash = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())
+        return Uri.parse("https://accounts.spotify.com/authorize?" + form(
+            "client_id" to CLIENT_ID,
+            "response_type" to "code",
+            "redirect_uri" to REDIRECT,
+            "state" to state,
+            "scope" to "playlist-read-private playlist-read-collaborative",
+            "code_challenge_method" to "S256",
+            "code_challenge" to Base64.encodeToString(hash, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP),
+        ))
+    }
+
+    /** True when [link] answers the login we started; any other app can open our link too. */
+    fun expects(link: Uri) = saved.getString(STATE, null)?.let { it == link.getQueryParameter("state") } ?: false
+
+    fun finishLogin(code: String) {
+        val verifier = saved.getString(VERIFIER, null) ?: throw LoggedOut()
+        saved.edit().remove(VERIFIER).remove(STATE).apply()
+        keep(token("grant_type" to "authorization_code", "code" to code,
+            "redirect_uri" to REDIRECT, "code_verifier" to verifier))
+    }
+
+    /** A login made on another phone, for one too old to open Spotify's login page. */
+    fun useLogin(refresh: String) {
+        access = null
+        saved.edit().clear().putString(REFRESH, refresh).apply()
+    }
+
+    fun logOut() {
+        access = null
+        saved.edit().clear().apply()
+    }
+
+    fun playlists() = all("me/playlists", 50).map {
+        SpotifyPlaylist(
+            it.getString("id"),
+            it.optString("name"),
+            it.optJSONObject("owner")?.optString("display_name").orEmpty(),
+            it.optJSONObject("items")?.optInt("total", -1) ?: -1,
+        )
+    }.filter { it.name.isNotEmpty() }
+
+    /** Without podcasts, and without songs Spotify has removed. */
+    fun tracks(playlist: SpotifyPlaylist) = all("playlists/${playlist.id}/items", 100).mapNotNull { entry ->
+        val item = entry.optJSONObject("item") ?: return@mapNotNull null
+        val artists = item.optJSONArray("artists") ?: return@mapNotNull null
+        Track(
+            item.optString("name"),
+            List(artists.length()) { artists.getJSONObject(it).optString("name") },
+            item.optLong("duration_ms"),
+            item.optJSONObject("external_urls")?.optString("spotify")?.ifEmpty { null },
+        )
+    }
+
+    /** Null if nobody there has exactly this name and a photo: Spotify then offers others. */
+    fun artist(name: String): ArtistPage? {
+        val page = get("https://api.spotify.com/v1/search?" + form("type" to "artist", "limit" to "5", "q" to name))
+        val found = page.getJSONObject("artists").getJSONArray("items")
+        val artist = (0 until found.length()).mapNotNull(found::optJSONObject)
+            .find { sameName(it.optString("name"), name) } ?: return null
+        val images = artist.optJSONArray("images")?.takeIf { it.length() > 0 } ?: return null
+        // They come widest first.
+        fun atLeast(width: Int) = (0 until images.length()).map(images::getJSONObject)
+            .let { all -> all.lastOrNull { it.optInt("width") >= width } ?: all[0] }.getString("url")
+        return ArtistPage(artist.getJSONObject("external_urls").getString("spotify"), atLeast(300), atLeast(600))
+    }
+
+    private fun all(what: String, limit: Int): List<JSONObject> {
+        val found = mutableListOf<JSONObject>()
+        var offset = 0
+        do {
+            val page = get("https://api.spotify.com/v1/$what?limit=$limit&offset=$offset")
+            val items = page.getJSONArray("items")
+            for (i in 0 until items.length()) items.optJSONObject(i)?.let(found::add)
+            offset += items.length()
+        } while (items.length() > 0 && !page.isNull("next"))
+        return found
+    }
+
+    private fun get(url: String): JSONObject {
+        val token = access ?: refresh()
+        return try {
+            send(url, token)
+        } catch (e: HttpError) {
+            if (e.code != 401) throw e
+            send(url, refresh())
+        }
+    }
+
+    /** One at a time: two screens using the same old token would log the person out. */
+    private fun refresh(): String = synchronized(Spotify::class.java) {
+        val old = saved.getString(REFRESH, null) ?: throw LoggedOut()
+        try {
+            keep(token("grant_type" to "refresh_token", "refresh_token" to old))
+        } catch (e: HttpError) {
+            if ("invalid_grant" !in e.body) throw e
+            logOut()
+            throw LoggedOut()
+        }
+    }
+
+    private fun keep(answer: JSONObject): String {
+        // Spotify only sometimes sends a new refresh token; then the old one stops working.
+        answer.optString("refresh_token").takeIf { it.isNotEmpty() }
+            ?.let { saved.edit().putString(REFRESH, it).apply() }
+        return answer.getString("access_token").also { access = it }
+    }
+
+    private fun token(vararg fields: Pair<String, String>) =
+        send("https://accounts.spotify.com/api/token", null, form("client_id" to CLIENT_ID, *fields))
+
+    private fun send(url: String, token: String?, body: String? = null): JSONObject {
+        val now = System.currentTimeMillis()
+        val until = saved.getLong(PAUSED, 0)
+        if (now < until) throw HttpError(429, "Paused", (until - now) / 1000 + 1) // Asking while told off only prolongs it.
+        val link = URL(url).openConnection() as HttpURLConnection
+        secure(link)
+        try {
+            link.connectTimeout = 15_000
+            link.readTimeout = 15_000
+            token?.let { link.setRequestProperty("Authorization", "Bearer $it") }
+            if (body != null) {
+                link.doOutput = true
+                link.outputStream.use { it.write(body.toByteArray()) }
+            }
+            val code = link.responseCode
+            val text = (if (code < 400) link.inputStream else link.errorStream)
+                ?.use { it.bufferedReader().readText() }.orEmpty()
+            val retryAfter = link.getHeaderField("Retry-After")?.toLongOrNull() ?: 60
+            if (code == 429) {
+                val strikes = saved.getInt(STRIKES, 0) + 1
+                val wait = pauseFor(retryAfter, strikes)
+                Log.w("Spotify", "Too many requests: asked to wait ${retryAfter}s, pausing ${wait}s. $text")
+                saved.edit().putLong(PAUSED, now + wait * 1000).putInt(STRIKES, strikes).apply()
+                throw HttpError(code, text, wait)
+            }
+            if (code != 200) throw HttpError(code, text, retryAfter)
+            if (saved.contains(STRIKES)) saved.edit().remove(STRIKES).apply()
+            return JSONObject(text)
+        } finally {
+            link.disconnect()
+        }
+    }
+
+    private fun random() = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        .joinToString("") { "%02x".format(it) }
+
+    private companion object {
+        /** Public by design; there is no secret in this app. */
+        const val CLIENT_ID = "2ac80be23d8c451684da0485d2572bb8"
+        const val REDIRECT = "localplayer-spotify://callback"
+        const val REFRESH = "refresh"
+        const val VERIFIER = "verifier"
+        const val STATE = "state"
+        const val PAUSED = "paused_until"
+        const val STRIKES = "strikes"
+    }
+}
