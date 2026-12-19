@@ -65,6 +65,16 @@
                 android:padding="12dp" />
 
             <ImageButton
+                android:id="@+id/add_songs"
+                style="@style/IconButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/add_songs"
+                android:padding="12dp"
+                android:src="@drawable/ic_add"
+                android:visibility="gone" />
+
+            <ImageButton
                 android:id="@+id/search"
                 style="@style/IconButton"
                 android:layout_width="48dp"
@@ -310,11 +320,20 @@
                         </LinearLayout>
 
                         <ImageButton
-                            android:id="@+id/favourite"
+                            android:id="@+id/add_to"
                             style="@style/IconButton"
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:layout_marginStart="8dp"
+                            android:contentDescription="@string/add_to_playlist"
+                            android:padding="11dp"
+                            android:src="@drawable/ic_add" />
+
+                        <ImageButton
+                            android:id="@+id/favourite"
+                            style="@style/IconButton"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
                             android:padding="11dp" />
                     </LinearLayout>
 

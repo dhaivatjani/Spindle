@@ -22,7 +22,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
-import java.io.ByteArrayOutputStream
 import kotlin.concurrent.thread
 
 /** Edits the info inside one song, or what all songs of an album share. */
@@ -221,14 +220,6 @@ class EditActivity : Activity() {
             if (done.isNotEmpty()) setResult(RESULT_OK)
             finish()
         }
-    }
-
-    private fun jpeg(picture: Bitmap): ByteArray {
-        val scale = 1000f / maxOf(picture.width, picture.height)
-        val small = if (scale >= 1) picture else Bitmap.createScaledBitmap(
-            picture, (picture.width * scale).toInt().coerceAtLeast(1), (picture.height * scale).toInt().coerceAtLeast(1), true
-        )
-        return ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
     }
 
     @Deprecated("Still called because the manifest opts out of predictive back")

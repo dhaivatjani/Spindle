@@ -10,8 +10,8 @@ android {
         applicationId = "com.localplayer.legacy" // Beside the other copies, not over them.
         minSdk = 15
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     buildTypes {
         release {

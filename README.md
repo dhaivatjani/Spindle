@@ -33,10 +33,14 @@ Switch between them at any time from the palette button.
 
 ## What it does
 
-- **Library:** browse by playlist, artist, album, song or genre. Artists, albums and genres can be shown as a list or a grid.
+- **Library:** browse by playlist, artist, album, song or genre. Playlists, artists, albums and genres can be shown as a list or a grid.
 - **Search:** one search box, with a tab for each kind of result.
-- **Queue:** play a song next, add it to the end, or drag the queue into a new order.
+- **Queue:** play a song next, add it to the end, or drag the queue into a new order. Whole albums and playlists can be queued too, in their own order.
 - **Playlists:** make your own, and keep your favourites in one place.
+  - **Covers:** 12 designs coloured from the first songs' covers, or a picture of your own.
+  - **Adding songs:** a + on the playlist page to search for songs and add them, or a + beside the heart in the player that opens a tick list of your playlists.
+  - **Search inside a playlist.**
+  - **Order of songs:** sort by name, by date added (oldest or newest first), or in your own order. **Edit order** lets you drag songs into place.
 - **Tag editor:** fix the title, artist, album, genre, year, cover and more, for one song or a whole album. It works on MP3 files.
 - **Sleep timer:** pauses the music after a set time.
 
@@ -76,14 +80,7 @@ A song is only added once you slide it 40% of the way across. Let go earlier to 
   </tr>
 </table>
 
-It has the same four themes and everything listed above, and it is offline too. It also has some things the main version doesn't have yet:
-
-- **Playlist covers:** 12 designs coloured from the first songs' covers, or a picture of your own.
-- **Playlist page:** a + to search for songs and add them, and a search inside the playlist.
-- **Order of songs:** each playlist can be sorted by name, by date added (oldest or newest first), or in your own order. **Edit order** lets you drag songs into place.
-- **Add to playlist from the player:** a + beside the heart opens a tick list of your playlists.
-- **Whole albums and playlists** can be played next or added to the queue, in their own order.
-- **Grid view for playlists.**
+It has the same four themes and everything listed above, and it is offline too.
 
 To fit Android 4 and a small screen, it differs from the main version in a few ways:
 

@@ -22,6 +22,11 @@ class QueueOrderTest {
     }
 
     @Test
+    fun aWholeAlbumPlaysNextInItsOwnOrder() {
+        assertEquals(listOf(2, 3, 4, 5, 0, 6, 1), QueueOrder(listOf(2, 0, 3, 1)).cloneAndInsert(3, 3).played())
+    }
+
+    @Test
     fun queuedSongsLineUpBehindEachOther() {
         assertEquals(3, queueSpot(2, 6) { false })
         assertEquals(5, queueSpot(2, 6) { it in 3..4 })
