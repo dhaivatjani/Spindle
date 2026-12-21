@@ -4,3 +4,8 @@
 build/
 local.properties
 *.apk
+
+# Notes about my own music library, not part of the app.
+artists.csv
+fake_songs.md
+phone_spectrograms.png
