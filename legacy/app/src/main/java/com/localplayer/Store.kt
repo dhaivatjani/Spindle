@@ -9,10 +9,10 @@ import java.util.UUID
 
 
 /** How a playlist shows its songs. They are kept in the order they were added. */
-enum class SongOrder(val label: Int) {
+enum class SongOrder(val label: Int) { // Saved by name, so this order is only the list's.
     NAME(R.string.order_name),
-    OLDEST(R.string.order_oldest),
     NEWEST(R.string.order_newest),
+    OLDEST(R.string.order_oldest),
     CUSTOM(R.string.order_custom)
 }
 
@@ -63,9 +63,11 @@ class Playlists(context: Context) {
     fun create(name: String) = save { put(name, emptyList()) }
 
     /** The person's own picture, if they chose one. */
-    fun picture(name: String): Uri? = looks[name]?.let { File(pictures, it) }?.takeIf(File::isFile)?.let(Uri::fromFile)
+    /** Favourites has its own cover, which nobody changes. */
+    fun picture(name: String): Uri? = if (name == FAVOURITES) null else looks[name]?.let { File(pictures, it) }?.takeIf(File::isFile)?.let(Uri::fromFile)
 
-    fun design(name: String) = PlaylistDesign.entries.find { it.name == looks[name] } ?: PlaylistDesign.usual(name)
+    fun design(name: String) =
+        if (name == FAVOURITES) PlaylistDesign.usual(name) else PlaylistDesign.entries.find { it.name == looks[name] } ?: PlaylistDesign.usual(name)
 
     fun setDesign(name: String, design: PlaylistDesign) = setLook(name, design.name)
 

@@ -40,21 +40,65 @@ fun <T> List<T>.matching(query: String, key: (T) -> String): List<T> {
     return if (words.isEmpty()) emptyList() else filter { each -> words.all { it in key(each) } }
 }
 
-enum class Sort(val label: Int) {
-    TITLE(R.string.sort_title),
-    ARTIST(R.string.sort_artist),
-    ADDED(R.string.sort_added),
-    LENGTH(R.string.sort_length);
+/** [short] fits beside the sort button. */
+enum class Sort(val label: Int, val short: Int) {
+    TITLE(R.string.sort_title, R.string.short_a_z),
+    ARTIST(R.string.sort_artist, R.string.short_artist),
+    ADDED(R.string.sort_added, R.string.short_newest),
+    LENGTH(R.string.sort_length, R.string.short_longest),
+    TITLE_DESCENDING(R.string.sort_title_descending, R.string.short_z_a),
+    OLDEST(R.string.sort_oldest, R.string.short_oldest),
+    SHORTEST(R.string.sort_shortest, R.string.short_shortest);
+
+    companion object {
+        /** As the sort list shows them: each pair together. Saved choices keep the order above. */
+        val menu = listOf(TITLE, TITLE_DESCENDING, ARTIST, ADDED, OLDEST, LENGTH, SHORTEST)
+    }
 
     fun apply(songs: List<Song>) = when (this) {
         TITLE -> songs
+        TITLE_DESCENDING -> songs.asReversed()
         ARTIST -> songs.sortedWith(
             compareBy<Song> { it.artist == null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.artist.orEmpty() }
         )
         ADDED -> songs.sortedByDescending { it.added }
         LENGTH -> songs.sortedByDescending { it.durationMs }
+        OLDEST -> songs.sortedBy { it.added }
+        SHORTEST -> songs.sortedBy { it.durationMs }
     }
 }
+
+/** For the Playlists, Artists, Albums and Genres tabs. Ties go by name. The year orders are for albums. */
+enum class GroupSort(val label: Int, val short: Int, val albumsOnly: Boolean = false) {
+    NAME(R.string.group_sort_name, R.string.short_a_z),
+    NAME_DESCENDING(R.string.group_sort_name_descending, R.string.short_z_a),
+    MOST_SONGS(R.string.group_sort_most_songs, R.string.short_most),
+    FEWEST_SONGS(R.string.group_sort_fewest_songs, R.string.short_fewest),
+    RECENT(R.string.group_sort_recent, R.string.short_newest),
+    YEAR_NEWEST(R.string.group_sort_year_newest, R.string.short_year_newest, albumsOnly = true),
+    YEAR_OLDEST(R.string.group_sort_year_oldest, R.string.short_year_oldest, albumsOnly = true),
+    OLDEST(R.string.group_sort_oldest, R.string.short_oldest);
+
+    companion object {
+        /** As the sort list shows them: each pair together. Saved choices keep the order above. */
+        val menu = listOf(NAME, NAME_DESCENDING, RECENT, OLDEST, MOST_SONGS, FEWEST_SONGS, YEAR_NEWEST, YEAR_OLDEST)
+    }
+
+    // Not reversed() or thenComparing(): Android 5 lacks them.
+    fun apply(groups: List<Group>): List<Group> = groups.sortedWith(when (this) {
+        NAME -> byTitle
+        NAME_DESCENDING -> compareByDescending(String.CASE_INSENSITIVE_ORDER, Group::title)
+        MOST_SONGS -> compareByDescending<Group> { it.songs.size }.then(byTitle)
+        FEWEST_SONGS -> compareBy<Group> { it.songs.size }.then(byTitle)
+        RECENT -> compareByDescending<Group> { group -> group.songs.maxOfOrNull { it.added } ?: Long.MIN_VALUE }.then(byTitle)
+        OLDEST -> compareBy<Group> { group -> group.songs.maxOfOrNull { it.added } ?: Long.MAX_VALUE }.then(byTitle)
+        YEAR_NEWEST -> compareBy<Group, Int?>(nullsLast(reverseOrder()), ::yearOf).then(byTitle)
+        YEAR_OLDEST -> compareBy<Group, Int?>(nullsLast(), ::yearOf).then(byTitle)
+    })
+}
+
+/** An album's year: the newest its songs give; null if none gives one. */
+fun yearOf(group: Group) = group.songs.maxOfOrNull { it.year }?.takeIf { it > 0 }
 
 fun formatDuration(ms: Long): String {
     val seconds = ms / 1000

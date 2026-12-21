@@ -314,8 +314,12 @@ class MainActivity : Activity() {
                 anchor,
                 *queueItems(if (queueable) shownSongs() else emptyList()),
                 if (album != null) R.string.edit_album to { edit(EditActivity.forAlbum(this, album.toLong())) } else null,
-                if (playlist != null && showsHero) R.string.change_cover to { chooseCover(playlist) } else null,
-                if (playlist != null) R.string.song_order to { chooseOrder(playlist) } else R.string.sort_by to ::chooseSort,
+                if (playlist != null && showsHero && playlist != Playlists.FAVOURITES) R.string.change_cover to { chooseCover(playlist) } else null,
+                when {
+                    playlist != null -> R.string.song_order to { chooseOrder(playlist) }
+                    page != null -> null // An album keeps its track order; an artist or genre, the Songs tab's.
+                    else -> null // The line under the tabs sorts.
+                },
                 if (playlist != null && shownSongs().size > 1) R.string.edit_order to { editOrder(playlist) } else null,
                 R.string.sleep_timer to ::chooseSleepTimer,
                 R.string.up_next to ::openQueue
@@ -356,6 +360,14 @@ class MainActivity : Activity() {
         val shuffle = header.findViewById<Button>(R.id.shuffle_all)
         play.setOnClickListener { playAll(shuffled = false) }
         shuffle.setOnClickListener { playAll(shuffled = true) }
+        header.findViewById<TextView>(R.id.sort_link).run {
+            setOnClickListener { if (shownTab == Tab.SONGS) chooseSort() else chooseGroupSort(shownTab) }
+            @Suppress("DEPRECATION") // The replacement needs Android 5.
+            val icon = resources.getDrawable(R.drawable.ic_sort).mutate()
+            icon.setColorFilter(currentTextColor, android.graphics.PorterDuff.Mode.SRC_IN) // Each theme's accent.
+            setCompoundDrawablesWithIntrinsicBounds(null, null, icon, null)
+            compoundDrawablePadding = (6 * resources.displayMetrics.density).toInt()
+        }
         header.findViewById<View>(R.id.new_playlist).setOnClickListener { askForNewPlaylist { render() } }
         list.adapter = adapter
         peekList.addHeaderView(peekHeader, null, false)
@@ -649,13 +661,21 @@ class MainActivity : Activity() {
         scrollTo(0, 0)
     }
 
+    /** Where each tab was left, so going back to it lands there again. */
+    private val tabPlaces = HashMap<Tab, Place>()
+
+    /** The same tab again (after a new sort) starts at the top. */
     private fun showTab(next: Tab) {
         hideKeyboard()
+        val here = if (page == null) Place(null, list.firstVisiblePosition, list.getChildAt(0)?.top ?: 0)
+        else history.firstOrNull { it.page == null }
+        here?.let { tabPlaces[tab] = it }
+        val place = if (next == tab && page == null) null else tabPlaces[next]
         history.clear()
         tab = next
         page = null
         render()
-        scrollTo(0, 0)
+        scrollTo(place?.row ?: 0, place?.offset ?: 0)
     }
 
     private fun goTo(next: Page) {
@@ -716,25 +736,45 @@ class MainActivity : Activity() {
 
     private fun groups(of: Tab): List<Group> = library?.run {
         when (of) {
-            Tab.ARTISTS -> artists
-            Tab.ALBUMS -> albums
-            Tab.GENRES -> genres
+            Tab.ARTISTS -> groupSort(of).apply(artists)
+            Tab.ALBUMS -> groupSort(of).apply(albums)
+            Tab.GENRES -> groupSort(of).apply(genres)
             Tab.PLAYLISTS -> playlists.names.map { name ->
                 Group(name, playlistTitle(name), null, playlistSongs(name, byId))
-            }
+            }.partition { it.key == Playlists.FAVOURITES }.let { (pinned, rest) -> pinned + groupSort(of).apply(rest) }
             Tab.SONGS -> emptyList()
         }
     }.orEmpty()
 
+    /** Each tab keeps its own. */
+    private fun groupSort(tab: Tab) = GroupSort.entries.getOrNull(settings.getInt("sort_${tab.name}", 0)) ?: GroupSort.NAME
+
+    private fun chooseGroupSort(tab: Tab) {
+        val options = GroupSort.menu.filter { tab == Tab.ALBUMS || !it.albumsOnly }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.sort_by_group)
+            .setSingleChoiceItems(options.map { getString(it.label) }.toTypedArray(), options.indexOf(groupSort(tab))) { dialog, which ->
+                settings.edit().putInt("sort_${tab.name}", options[which].ordinal).apply()
+                showTab(tab)
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     private fun rowsOf(tab: Tab, groups: List<Group>, short: Boolean) = groups.map { group ->
         val count = resources.getQuantityString(R.plurals.song_count, group.songs.size, group.songs.size)
         val subtitle =
-            if (tab == Tab.ALBUMS) (group.artist ?: getString(R.string.various_artists)) + if (short) "" else " • $count"
+            if (tab == Tab.ALBUMS) {
+                // Sorted by year, the year shows why an album is where it is.
+                val year = yearOf(group)?.takeIf { groupSort(tab).albumsOnly }
+                (if (year != null) "$year • " else "") +
+                    (group.artist ?: getString(R.string.various_artists)) + if (short) "" else " • $count"
+            }
             else count
         val cover =
-            if (tab == Tab.PLAYLISTS) playlists.picture(group.key) ?: playlistCover(playlists.design(group.key), null, group.songs)
+            if (tab == Tab.PLAYLISTS) playlists.picture(group.key) ?: playlistCover(playlists.design(group.key), null, group.songs, heart = group.key == Playlists.FAVOURITES)
             else group.songs.firstOrNull()?.artUri
-        Row.OfGroup(group.title, subtitle, cover, Page.Detail(tab, group.key))
+        Row.OfGroup(group.title, subtitle, cover, Page.Detail(tab, group.key), hasMenu = !(group.key == Playlists.FAVOURITES && group.songs.isEmpty()))
     }
 
     private fun rowsFor(page: Page?, tab: Tab): List<Row> {
@@ -852,12 +892,14 @@ class MainActivity : Activity() {
         }
         for (id in listOf(R.id.hero_play, R.id.hero_shuffle)) hero.findViewById<View>(id).show(playlist.songs.isNotEmpty())
         // Sideways or on a short screen only the middle of the cover shows, so the name would be cut off.
-        val cover = picture ?: playlistCover(playlists.design(playlist.key), playlist.title.takeIf { !coverCut }, playlist.songs)
+        val cover = picture ?: playlistCover(playlists.design(playlist.key), playlist.title.takeIf { !coverCut }, playlist.songs, heart = playlist.key == Playlists.FAVOURITES)
         val size = resources.displayMetrics.run { minOf(widthPixels, heightPixels) }
         hero.findViewById<ImageView>(R.id.hero_cover).run {
             covers.into(this, cover, size)
-            setOnClickListener { chooseCover(playlist.key) }
-            contentDescription = "${playlist.title}, ${getString(R.string.change_cover)}"
+            val locked = playlist.key == Playlists.FAVOURITES // Its cover is always its own.
+            setOnClickListener(if (locked) null else View.OnClickListener { chooseCover(playlist.key) })
+            isClickable = !locked
+            contentDescription = if (locked) playlist.title else "${playlist.title}, ${getString(R.string.change_cover)}"
             if (Build.VERSION.SDK_INT >= 16) importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
     }
@@ -891,9 +933,26 @@ class MainActivity : Activity() {
         val songs = rows.size.takeIf { rows.firstOrNull() is Row.OfSong } ?: 0
         val playable = songs > 0 && page !is Page.Search
         header.findViewById<View>(R.id.play_buttons).show(playable)
+        val sortable = page == null && library != null
         header.findViewById<TextView>(R.id.count).run {
-            show(playable)
+            show(playable && !sortable) // The sort line counts them there.
             text = resources.getQuantityString(R.plurals.song_count, songs, songs)
+        }
+        header.findViewById<View>(R.id.sort_row).show(sortable)
+        if (sortable) {
+            val kind = when (tab) {
+                Tab.SONGS -> R.plurals.song_count
+                Tab.PLAYLISTS -> R.plurals.playlist_count
+                Tab.ARTISTS -> R.plurals.artist_count
+                Tab.ALBUMS -> R.plurals.album_count
+                Tab.GENRES -> R.plurals.genre_count
+            }
+            header.findViewById<TextView>(R.id.sort_count).text = resources.getQuantityString(kind, rows.size, rows.size)
+            val (label, short) = if (tab == Tab.SONGS) sort.label to sort.short else groupSort(tab).run { label to short }
+            header.findViewById<TextView>(R.id.sort_link).run {
+                text = getString(short)
+                contentDescription = getString(R.string.sorted_by_spoken, getString(label))
+            }
         }
         header.findViewById<View>(R.id.new_playlist).show(page == null && tab == Tab.PLAYLISTS && library != null)
     }
@@ -914,6 +973,10 @@ class MainActivity : Activity() {
         header.show(!showsHero)
         hero.show(showsHero)
         heroShade.show(heroBehindBar)
+        // On a short screen the whole cover shows, smaller, rather than its middle.
+        heroCover.scaleType = if (coverCut) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        // Beside a smaller cover the page's own colour shows, not the dark one meant for a missing cover.
+        if (coverCut) heroCover.setBackgroundColor(0) else heroCover.setBackgroundResource(R.color.no_cover)
         if (showsHero) (page as Page.Detail).let { open ->
             groups(open.tab).find { it.key == open.key }
                 ?.let(when (open.tab) { Tab.ALBUMS -> ::fillHero; else -> ::fillPlaylistHero })
@@ -981,7 +1044,7 @@ class MainActivity : Activity() {
         ) else showMenu(
             anchor,
             *queueItems(songsOf(row.opens)),
-            R.string.change_cover to { chooseCover(row.opens.key) },
+            if (row.opens.key == Playlists.FAVOURITES) null else R.string.change_cover to { chooseCover(row.opens.key) },
             *(if (row.opens.key == Playlists.FAVOURITES) emptyArray() else arrayOf<Pair<Int, () -> Unit>?>(
                 R.string.rename to { askForRename(row.title) },
                 R.string.delete to { confirmDelete(row.title) }
@@ -1229,9 +1292,9 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.sort_by)
             .setSingleChoiceItems(
-                Sort.entries.map { getString(it.label) }.toTypedArray(), sort.ordinal
+                Sort.menu.map { getString(it.label) }.toTypedArray(), Sort.menu.indexOf(sort)
             ) { dialog, which ->
-                sort = Sort.entries[which]
+                sort = Sort.menu[which]
                 showTab(Tab.SONGS)
                 dialog.dismiss()
             }
