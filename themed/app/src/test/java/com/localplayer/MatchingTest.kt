@@ -74,6 +74,8 @@ class MatchingTest {
     fun artistsOnlyMatchByTheirOwnName() {
         assertTrue(sameName("Beyoncé", "beyonce"))
         assertTrue(sameName("Simon & Garfunkel", "Simon and Garfunkel"))
+        assertTrue(sameName("100 RBH", "100RBH"))
+        assertTrue(sameName("A.R. Rahman", "AR Rahman"))
         assertFalse(sameName("Arijit Singh", "Amit Trivedi"))
         assertFalse(sameName("Pritam Chakraborty", "Pritam"))
     }

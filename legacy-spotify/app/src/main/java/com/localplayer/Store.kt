@@ -10,6 +10,24 @@ import java.util.UUID
 /** The Spotify playlist a playlist was made from, and the phone's songs that were said not to be on it. */
 class Source(val id: String, val refused: List<String>)
 
+/** How a playlist shows its songs. They are kept in the order they were added. */
+enum class SongOrder(val label: Int) { // Saved by name, so this order is only the list's.
+    NAME(R.string.order_name),
+    NEWEST(R.string.order_newest),
+    OLDEST(R.string.order_oldest),
+    CUSTOM(R.string.order_custom)
+}
+
+/**
+ * The custom order: the songs in [custom] that are still in the playlist, then any added since, by
+ * when they were added.
+ */
+fun arrange(added: List<String>, custom: List<String>): List<String> {
+    val members = added.toSet()
+    val placed = custom.filter { it in members }
+    return placed + (added - placed.toSet())
+}
+
 /** Playlists by name, holding song ids. Songs missing from the phone stay listed in case the SD card returns. */
 class Playlists(context: Context) {
     private val prefs = context.getSharedPreferences("playlists", Context.MODE_PRIVATE)
@@ -27,6 +45,17 @@ class Playlists(context: Context) {
 
     private val pictures = File(context.filesDir, "covers")
 
+    private val orders = sortedMapOf<String, SongOrder>(String.CASE_INSENSITIVE_ORDER).apply {
+        val saved = JSONObject(prefs.getString("orders", "{}")!!)
+        for (name in saved.keys()) SongOrder.entries.find { it.name == saved.getString(name) }?.let { put(name, it) }
+    }
+
+    /** Only for playlists ever put in their own order. */
+    private val custom = sortedMapOf<String, List<String>>(String.CASE_INSENSITIVE_ORDER).apply {
+        val saved = JSONObject(prefs.getString("custom", "{}")!!)
+        for (name in saved.keys()) put(name, saved.getJSONArray(name).toStrings())
+    }
+
     /** The name of a design, or of a file in [pictures]. */
     private val looks = sortedMapOf<String, String>(String.CASE_INSENSITIVE_ORDER).apply {
         val saved = JSONObject(prefs.getString("designs", "{}")!!)
@@ -43,9 +72,11 @@ class Playlists(context: Context) {
     fun create(name: String) = save { put(name, emptyList()) }
 
     /** The person's own picture, if they chose one. */
-    fun picture(name: String): Uri? = looks[name]?.let { File(pictures, it) }?.takeIf(File::isFile)?.let(Uri::fromFile)
+    /** Favourites has its own cover, which nobody changes. */
+    fun picture(name: String): Uri? = if (name == FAVOURITES) null else looks[name]?.let { File(pictures, it) }?.takeIf(File::isFile)?.let(Uri::fromFile)
 
-    fun design(name: String) = PlaylistDesign.entries.find { it.name == looks[name] } ?: PlaylistDesign.usual(name)
+    fun design(name: String) =
+        if (name == FAVOURITES) PlaylistDesign.usual(name) else PlaylistDesign.entries.find { it.name == looks[name] } ?: PlaylistDesign.usual(name)
 
     fun setDesign(name: String, design: PlaylistDesign) = setLook(name, design.name)
 
@@ -76,7 +107,35 @@ class Playlists(context: Context) {
         save { put(name, songs) }
     }
 
+    fun order(name: String) = orders[name] ?: SongOrder.OLDEST
+
+    fun setOrder(name: String, order: SongOrder) {
+        orders[name] = order
+        save {}
+    }
+
+    /** In the custom order, for that choice. */
+    fun arranged(name: String) = arrange(this[name], custom[name].orEmpty())
+
+    /** Puts the playlist in this order, from Edit order. */
+    fun arrange(name: String, songs: List<String>) {
+        custom[name] = songs
+        orders[name] = SongOrder.CUSTOM
+        save {}
+    }
+
+    /** Moves the song to [place] in the custom order. */
+    fun move(name: String, song: String, place: Int) {
+        val songs = arranged(name).toMutableList()
+        songs.remove(song)
+        songs.add(place.coerceIn(0, songs.size), song)
+        custom[name] = songs
+        save {}
+    }
+
     fun delete(name: String) {
+        orders.remove(name)
+        custom.remove(name)
         sources.remove(name)
         save { remove(name) }
         setLook(name, null)
@@ -85,6 +144,8 @@ class Playlists(context: Context) {
     fun rename(from: String, to: String) {
         val look = looks.remove(from) ?: PlaylistDesign.usual(from).name
         looks[to] = look
+        orders.remove(from)?.let { orders[to] = it }
+        custom.remove(from)?.let { custom[to] = it }
         sources.remove(from)?.let { sources[to] = it }
         save { remove(from)?.let { put(to, it) } }
     }
@@ -103,8 +164,14 @@ class Playlists(context: Context) {
         }
         val covers = JSONObject()
         for ((name, look) in looks) covers.put(name, look)
+        val sorted = JSONObject()
+        for ((name, order) in orders) sorted.put(name, order.name)
+        val arranged = JSONObject()
+        for ((name, songs) in custom) arranged.put(name, JSONArray(songs))
         prefs.edit().putString("all", json.toString()).putString("sources", links.toString())
-            .putString("designs", covers.toString()).apply()
+            .putString("designs", covers.toString())
+            .putString("orders", sorted.toString())
+            .putString("custom", arranged.toString()).apply()
     }
 
     companion object {

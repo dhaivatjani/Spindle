@@ -37,7 +37,23 @@ object PhotoWork {
 
     private fun refreshAsked(context: Context) = prefs(context).getLong(ASKED, 0)
 
-    /** Once a day: new artists, and any not checked for two weeks. Also a run now, to pick up one that gave up. */
+    private const val FETCH = "fetch"
+    private const val SHOW = "on"
+
+    /** The person's switches, both needing a Spotify login. Fetching off fetches nothing. */
+    fun fetching(context: Context) = prefs(context).getBoolean(FETCH, false) // Off until the person turns it on.
+
+    /** Off keeps the saved photos, unseen, with album covers instead. Only while fetching is on. */
+    fun showing(context: Context) = fetching(context) && prefs(context).getBoolean(SHOW, true)
+
+    fun setFetching(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(FETCH, on).apply()
+        if (on) start(context)
+    }
+
+    fun setShowing(context: Context, on: Boolean) = prefs(context).edit().putBoolean(SHOW, on).apply()
+
+    /** Once a day: new artists, and any not checked for a week. Also a run now, to pick up one that gave up. */
     fun schedule(context: Context) {
         if (Build.VERSION.SDK_INT >= 21) PhotoJob.schedule(context)
         else (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setInexactRepeating(
@@ -61,30 +77,30 @@ object PhotoWork {
     }
 
     /**
-     * One run; false if another is already going. Throws what Spotify or the network threw, after
-     * arranging the wait Spotify asked for. Returns whether to try again soon.
+     * One run. Returns null when done (or another run is going), 0 to try again soon after network
+     * trouble, or how long Spotify asked to be left alone, in milliseconds: the caller arranges that wait.
      */
-    fun run(context: Context, stop: () -> Boolean): Boolean {
+    fun run(context: Context, asked: () -> Boolean): Long? {
+        val stop = { asked() || !fetching(context) } // Turning fetching off stops a run too.
         while (!busy.compareAndSet(false, true)) { // Only one at a time, so Spotify sees no double load.
-            if (stop()) return false
+            if (stop()) return null
             Thread.sleep(500)
         }
         try {
             val spotify = Spotify(context.getSharedPreferences("spotify", Context.MODE_PRIVATE))
             val asked = refreshAsked(context)
-            val since = maxOf(asked, System.currentTimeMillis() - 14 * DAY)
-            if (spotify.loggedIn) {
+            val since = maxOf(asked, System.currentTimeMillis() - 7 * DAY)
+            if (fetching(context) && spotify.loggedIn && !FETCH_PAUSED) {
                 val artists = Library(loadSongs(context.contentResolver)).artists.map { it.title }
                 if (ArtistPhotos.update(context, spotify, artists, since, stop) && refreshAsked(context) == asked) {
                     prefs(context).edit().remove(ASKED).apply()
                 }
             }
-            return false
+            return null
         } catch (e: Exception) {
             Log.w("PhotoWork", e)
             // Spotify asked for a pause: carry on after it. Network trouble retries soon.
-            if (e is HttpError && e.code == 429) start(context, e.waitSeconds * 1000) else return e is IOException
-            return false
+            return if (e is HttpError && e.code == 429) e.waitSeconds * 1000 else if (e is IOException) 0 else null
         } finally {
             busy.set(false)
         }
@@ -105,7 +121,8 @@ class PhotoService : Service() {
         val awake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "spindle:photos")
         awake.acquire(60 * 60 * 1000L)
         thread {
-            if (PhotoWork.run(this) { false }) PhotoWork.start(this, 5 * 60 * 1000L)
+            val next = PhotoWork.run(this) { false }
+            if (next != null) PhotoWork.start(this, if (next > 0) next else 5 * 60 * 1000L)
             awake.release()
             stopSelf(startId)
         }
@@ -128,7 +145,12 @@ class PhotoJob : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         stopped[params.jobId] = false
-        thread { jobFinished(params, PhotoWork.run(this) { stopped[params.jobId] == true }) }
+        thread {
+            val next = PhotoWork.run(this) { stopped[params.jobId] == true }
+            jobFinished(params, next == 0L)
+            // Only once finished: scheduling a running job stops it, and onStopJob would start it again at once.
+            if (next != null && next > 0) start(this, next)
+        }
         return true
     }
 
@@ -152,7 +174,8 @@ class PhotoJob : JobService() {
         }
 
         fun start(context: Context, after: Long = 0) {
-            jobs(context).schedule(job(context, PhotoWork.NOW).setMinimumLatency(after).build())
+            // The deadline makes Android 5 run it: it holds a lone job that waits for the internet. Offline, it retries.
+            jobs(context).schedule(job(context, PhotoWork.NOW).setMinimumLatency(after).setOverrideDeadline(after + 10_000).build())
         }
 
         private fun jobs(context: Context) = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler

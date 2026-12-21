@@ -17,6 +17,7 @@ import android.text.TextPaint
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 private const val SCHEME = "playlist"
@@ -184,9 +185,10 @@ fun palette(covers: List<Int>): List<Int> {
 }
 
 /** Stands for a cover that [Covers] draws. Changes with all that the picture shows. [title] may be left out. */
-fun playlistCover(design: PlaylistDesign, title: String?, songs: List<Song>): Uri =
+fun playlistCover(design: PlaylistDesign, title: String?, songs: List<Song>, heart: Boolean = false): Uri =
     Uri.Builder().scheme(SCHEME).authority(design.name).apply {
         if (title != null) appendQueryParameter("title", title)
+        if (heart) appendQueryParameter("heart", "1")
         for (art in songs.take(6).mapNotNull { it.artUri }.distinct()) appendQueryParameter("art", art.toString())
     }.build()
 
@@ -203,8 +205,28 @@ fun drawPlaylistCover(resolver: ContentResolver, cover: Uri, size: Int): Bitmap 
     canvas.scale(size / SIDE, size / SIDE)
     canvas.drawColor(colours[0])
     PlaylistDesign.valueOf(cover.authority!!).draw(PlaylistDesign.Pen(canvas, colours))
+    if (cover.getQueryParameter("heart") != null) heart(canvas)
     cover.getQueryParameter("title")?.let { write(canvas, it) }
     return bitmap
+}
+
+/** Favourites' mark: a white heart a fifth as wide as the cover, in its middle, with a light shadow. */
+private fun heart(canvas: Canvas) {
+    val width = SIDE / 5
+    val shape = Path()
+    for (i in 0 until 240) {
+        val t = 2 * PI * i / 240
+        val x = 16 * sin(t).pow(3)
+        val y = 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)
+        val px = (SIDE / 2 + x * width / 34).toFloat()
+        val py = (SIDE / 2 - y * width / 34 + width * 0.04).toFloat()
+        if (i == 0) shape.moveTo(px, py) else shape.lineTo(px, py)
+    }
+    shape.close()
+    canvas.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = WHITE
+        setShadowLayer(width / 14, 0f, width / 20, 0x33000000)
+    })
 }
 
 private fun write(canvas: Canvas, title: String) {

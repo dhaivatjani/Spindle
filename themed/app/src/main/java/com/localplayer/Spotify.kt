@@ -13,11 +13,14 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.net.ssl.HttpsURLConnection
 
-/** [songs] is -1 if Spotify does not say. */
-class SpotifyPlaylist(val id: String, val name: String, val owner: String, val songs: Int)
+/** [songs] is -1 if Spotify does not say. [snapshot] changes whenever the playlist does. */
+class SpotifyPlaylist(val id: String, val name: String, val owner: String, val songs: Int, val snapshot: String = "")
 
 /** An artist's page on Spotify, and where their photo is in two sizes. */
 class ArtistPage(val link: String, val small: String, val large: String)
+
+/** One of the artists a search found. [followers] is 0 if Spotify does not say. */
+class ArtistChoice(val name: String, val followers: Int, val page: ArtistPage)
 
 fun download(url: String): ByteArray {
     val link = URL(url).openConnection() as HttpsURLConnection
@@ -46,6 +49,17 @@ class Spotify(private val saved: SharedPreferences) {
 
     val loggedIn get() = saved.contains(REFRESH)
 
+    /** The person's own Spotify app, made in Spotify's dashboard, if they set one up; else this app's. */
+    val ownApp get() = saved.getString(CLIENT, null).orEmpty()
+
+    private val clientId get() = ownApp.ifEmpty { CLIENT_ID }
+
+    /** A new app logs out: a login belongs to the app it was made with. Empty goes back to this app's. */
+    fun setApp(clientId: String) {
+        if (clientId != ownApp) logOut()
+        saved.edit().putString(CLIENT, clientId).apply()
+    }
+
     /** Until when Spotify told us to leave it alone. */
     val pausedUntil get() = saved.getLong(PAUSED, 0)
 
@@ -60,7 +74,7 @@ class Spotify(private val saved: SharedPreferences) {
         saved.edit().putString(key + VERIFIER, verifier).putString(key + STATE, state).apply()
         val hash = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())
         return Uri.parse("https://accounts.spotify.com/authorize?" + form(
-            "client_id" to CLIENT_ID,
+            "client_id" to clientId,
             "response_type" to "code",
             "redirect_uri" to REDIRECT,
             "state" to state,
@@ -94,9 +108,11 @@ class Spotify(private val saved: SharedPreferences) {
             "redirect_uri" to REDIRECT, "code_verifier" to verifier))
     }
 
+    /** Keeps the person's own Spotify app, so they can log in again without setting it up. */
     fun logOut() {
+        val app = ownApp
         access = null
-        saved.edit().clear().apply()
+        saved.edit().clear().putString(CLIENT, app).apply()
     }
 
     fun playlists() = all("me/playlists", 50).map {
@@ -105,8 +121,22 @@ class Spotify(private val saved: SharedPreferences) {
             it.optString("name"),
             it.optJSONObject("owner")?.optString("display_name").orEmpty(),
             it.optJSONObject("items")?.optInt("total", -1) ?: -1,
+            it.optString("snapshot_id"),
         )
     }.filter { it.name.isNotEmpty() }
+
+    /**
+     * When a song was last added, as Spotify writes it ("2024-05-01T10:00:00Z", so it sorts as text).
+     * Spotify keeps no date for the playlist itself. Empty if no song has one.
+     */
+    fun lastAdded(playlist: SpotifyPlaylist): String {
+        // Kept until the playlist changes, so the date orders need no requests next time.
+        val kept = saved.getString(DATE + playlist.id, null)?.split(' ')
+        if (playlist.snapshot.isNotEmpty() && kept?.size == 2 && kept[0] == playlist.snapshot) return kept[1]
+        return all("playlists/${playlist.id}/items?fields=items(added_at),next", 100)
+            .mapNotNull { if (it.isNull("added_at")) null else it.optString("added_at") }.maxOrNull().orEmpty()
+            .also { saved.edit().putString(DATE + playlist.id, "${playlist.snapshot} $it").apply() }
+    }
 
     /** Without podcasts, and without songs Spotify has removed. */
     fun tracks(playlist: SpotifyPlaylist) = all("playlists/${playlist.id}/items", 100).mapNotNull { entry ->
@@ -121,23 +151,33 @@ class Spotify(private val saved: SharedPreferences) {
     }
 
     /** Null if nobody there has exactly this name and a photo: Spotify then offers others. */
-    fun artist(name: String): ArtistPage? {
-        val page = get("https://api.spotify.com/v1/search?" + form("type" to "artist", "limit" to "5", "q" to name))
-        val found = page.getJSONObject("artists").getJSONArray("items")
-        val artist = (0 until found.length()).mapNotNull(found::optJSONObject)
-            .find { sameName(it.optString("name"), name) } ?: return null
-        val images = artist.optJSONArray("images")?.takeIf { it.length() > 0 } ?: return null
-        // They come widest first.
-        fun atLeast(width: Int) = (0 until images.length()).map(images::getJSONObject)
-            .let { all -> all.lastOrNull { it.optInt("width") >= width } ?: all[0] }.getString("url")
-        return ArtistPage(artist.getJSONObject("external_urls").getString("spotify"), atLeast(300), atLeast(600))
+    // Many share a name (half of a test library did): the best known one with a photo is the likely one.
+    fun artist(name: String) = artists(name).firstOrNull { sameName(it.name, name) }?.page
+
+    /** Everyone a search for [query] finds who has a photo, best known first. */
+    fun artists(query: String): List<ArtistChoice> {
+        val url = "https://api.spotify.com/v1/search?" + form("type" to "artist", "limit" to "10", "q" to query)
+        val found = get(url).getJSONObject("artists").getJSONArray("items")
+        return (0 until found.length()).mapNotNull(found::optJSONObject)
+            .filter { (it.optJSONArray("images")?.length() ?: 0) > 0 }
+            .sortedByDescending { it.optInt("popularity") }
+            .map { artist ->
+                val images = artist.getJSONArray("images")
+                // They come widest first.
+                fun atLeast(width: Int) = (0 until images.length()).map(images::getJSONObject)
+                    .let { all -> all.lastOrNull { it.optInt("width") >= width } ?: all[0] }.getString("url")
+                ArtistChoice(
+                    artist.optString("name"), artist.optJSONObject("followers")?.optInt("total") ?: 0,
+                    ArtistPage(artist.getJSONObject("external_urls").getString("spotify"), atLeast(300), atLeast(600)),
+                )
+            }
     }
 
     private fun all(what: String, limit: Int): List<JSONObject> {
         val found = mutableListOf<JSONObject>()
         var offset = 0
         do {
-            val page = get("https://api.spotify.com/v1/$what?limit=$limit&offset=$offset")
+            val page = get("https://api.spotify.com/v1/$what${if ('?' in what) '&' else '?'}limit=$limit&offset=$offset")
             val items = page.getJSONArray("items")
             for (i in 0 until items.length()) items.optJSONObject(i)?.let(found::add)
             offset += items.length()
@@ -148,10 +188,10 @@ class Spotify(private val saved: SharedPreferences) {
     private fun get(url: String): JSONObject {
         val token = access ?: refresh()
         return try {
-            send(url, token)
+            send(url, "Bearer $token")
         } catch (e: HttpError) {
             if (e.code != 401) throw e
-            send(url, refresh())
+            send(url, "Bearer ${refresh()}")
         }
     }
 
@@ -175,9 +215,10 @@ class Spotify(private val saved: SharedPreferences) {
     }
 
     private fun token(vararg fields: Pair<String, String>) =
-        send("https://accounts.spotify.com/api/token", null, form("client_id" to CLIENT_ID, *fields))
+        send("https://accounts.spotify.com/api/token", null, form("client_id" to clientId, *fields))
 
-    private fun send(url: String, token: String?, body: String? = null): JSONObject {
+    /** [auth] is the whole Authorization header, if any. */
+    private fun send(url: String, auth: String?, body: String? = null): JSONObject {
         val now = System.currentTimeMillis()
         val until = saved.getLong(PAUSED, 0)
         if (now < until) throw HttpError(429, "Paused", (until - now) / 1000 + 1) // Asking while told off only prolongs it.
@@ -185,7 +226,7 @@ class Spotify(private val saved: SharedPreferences) {
         try {
             link.connectTimeout = 15_000
             link.readTimeout = 15_000
-            token?.let { link.setRequestProperty("Authorization", "Bearer $it") }
+            auth?.let { link.setRequestProperty("Authorization", it) }
             if (body != null) {
                 link.doOutput = true
                 link.outputStream.use { it.write(body.toByteArray()) }
@@ -212,15 +253,22 @@ class Spotify(private val saved: SharedPreferences) {
     private fun random() = ByteArray(32).also { SecureRandom().nextBytes(it) }
         .joinToString("") { "%02x".format(it) }
 
-    private companion object {
-        /** Public by design; there is no secret in this app. */
-        const val CLIENT_ID = "2ac80be23d8c451684da0485d2572bb8"
+    companion object {
+        /** People paste this into their own Spotify app's settings too. */
         const val REDIRECT = "localplayer-spotify://callback"
-        const val REFRESH = "refresh"
-        const val VERIFIER = "verifier"
-        const val STATE = "state"
-        const val OTHER = "other_"
-        const val PAUSED = "paused_until"
-        const val STRIKES = "strikes"
+
+        /** What Spotify's dashboard shows: 32 letters and digits. */
+        fun looksLikeKey(text: String) = text.matches(Regex("[0-9a-f]{32}"))
+
+        /** Public by design; there is no secret in this app. */
+        private const val CLIENT_ID = "2ac80be23d8c451684da0485d2572bb8"
+        private const val CLIENT = "client_id"
+        private const val REFRESH = "refresh"
+        private const val VERIFIER = "verifier"
+        private const val STATE = "state"
+        private const val OTHER = "other_"
+        private const val PAUSED = "paused_until"
+        private const val STRIKES = "strikes"
+        private const val DATE = "date_"
     }
 }

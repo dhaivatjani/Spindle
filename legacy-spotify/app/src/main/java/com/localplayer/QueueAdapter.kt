@@ -108,3 +108,48 @@ class QueueAdapter(
         override fun onSwiped(holder: RecyclerView.ViewHolder, direction: Int) = Unit
     })
 }
+
+/** A playlist's songs to put in order by their handles, for Edit order. Nothing is saved until the caller asks. */
+class OrderAdapter(private val looks: RowAdapter, initial: List<Song>) : RecyclerView.Adapter<QueueAdapter.Holder>() {
+    val songs = initial.toMutableList()
+
+    override fun getItemCount() = songs.size
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = QueueAdapter.Holder(looks.newView(parent)).also { holder ->
+        holder.itemView.setBackgroundResource(R.drawable.queue_row)
+        @SuppressLint("ClickableViewAccessibility") // The song menus have Move up and Move down.
+        holder.itemView.findViewById<View>(R.id.handle).setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) dragger.startDrag(holder)
+            false
+        }
+    }
+
+    override fun onBindViewHolder(holder: QueueAdapter.Holder, position: Int) {
+        looks.bind(holder.itemView, Row.OfSong(songs[position]))
+        holder.itemView.findViewById<View>(R.id.handle).visibility = View.VISIBLE
+        holder.itemView.findViewById<View>(R.id.more).visibility = View.GONE // Its menu belongs to the page.
+    }
+
+    val dragger = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+        override fun onSelectedChanged(holder: RecyclerView.ViewHolder?, state: Int) {
+            super.onSelectedChanged(holder, state)
+            if (holder != null && state == ItemTouchHelper.ACTION_STATE_DRAG) holder.itemView.isSelected = true
+        }
+
+        override fun onMove(list: RecyclerView, holder: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
+            val from = holder.bindingAdapterPosition
+            val to = target.bindingAdapterPosition
+            if (from < 0 || to < 0) return false
+            songs.add(to, songs.removeAt(from))
+            notifyItemMoved(from, to)
+            return true
+        }
+
+        override fun clearView(list: RecyclerView, holder: RecyclerView.ViewHolder) {
+            super.clearView(list, holder)
+            holder.itemView.isSelected = false
+        }
+
+        override fun onSwiped(holder: RecyclerView.ViewHolder, direction: Int) = Unit
+    })
+}

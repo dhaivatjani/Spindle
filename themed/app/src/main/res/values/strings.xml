@@ -25,11 +25,36 @@
     <string name="empty_queue">Nothing is queued yet. Play a song to start.</string>
     <string name="empty_playlist">No songs here yet. Tap the + at the top to add some.</string>
     <string name="nothing_tagged">None of your songs have this information saved in them</string>
-    <string name="sort_by">Sort songs by</string>
-    <string name="sort_title">Title</string>
-    <string name="sort_artist">Artist</string>
-    <string name="sort_added">Recently added</string>
-    <string name="sort_length">Longest first</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_by_group">Sort by</string>
+    <string name="group_sort_name">Name (A to Z)</string>
+    <string name="group_sort_name_descending">Name (Z to A)</string>
+    <string name="group_sort_most_songs">Songs (most first)</string>
+    <string name="group_sort_fewest_songs">Songs (fewest first)</string>
+    <string name="group_sort_oldest">Date added (oldest first)</string>
+    <string name="group_sort_recent">Date added (newest first)</string>
+    <string name="sort_title">Title (A to Z)</string>
+    <string name="sort_artist">Artist (A to Z)</string>
+    <string name="sort_added">Date added (newest first)</string>
+    <string name="sort_length">Length (longest first)</string>
+    <!-- Short names, beside the sort button. -->
+    <string name="short_a_z">A–Z</string>
+    <string name="short_z_a">Z–A</string>
+    <string name="short_artist">Artist</string>
+    <string name="short_newest">Newest</string>
+    <string name="short_oldest">Oldest</string>
+    <string name="short_longest">Longest</string>
+    <string name="short_shortest">Shortest</string>
+    <string name="short_most">Most songs</string>
+    <string name="short_fewest">Fewest songs</string>
+    <string name="short_year_newest">Newest year</string>
+    <string name="short_year_oldest">Oldest year</string>
+    <string name="sorted_by_spoken">Sorted by %1$s. Tap to change.</string>
+    <string name="sort_title_descending">Title (Z to A)</string>
+    <string name="sort_oldest">Date added (oldest first)</string>
+    <string name="sort_shortest">Length (shortest first)</string>
+    <string name="group_sort_year_newest">Year (newest first)</string>
+    <string name="group_sort_year_oldest">Year (oldest first)</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="turn_off">Turn off timer</string>
     <string name="play_next">Play next</string>
@@ -53,9 +78,9 @@
     <string name="move_to_bottom">Move to bottom</string>
     <string name="song_order">Order of songs</string>
     <string name="edit_order">Edit order</string>
-    <string name="order_name">Name</string>
-    <string name="order_oldest">Date added, oldest first</string>
-    <string name="order_newest">Date added, newest first</string>
+    <string name="order_name">Title (A to Z)</string>
+    <string name="order_oldest">Date added (oldest first)</string>
+    <string name="order_newest">Date added (newest first)</string>
     <string name="order_custom">Custom</string>
     <string name="custom_order_hint">Move songs with each song\'s menu</string>
     <string name="remove_from_queue">Remove from queue</string>
@@ -115,14 +140,46 @@
     <string name="cover_arches">Arches</string>
     <string name="cover_dots">Dots</string>
     <string name="cover_prism">Prism</string>
-    <string name="photos_from_spotify">Photos from Spotify</string>
-    <string name="refresh_photos">refresh photos</string>
+    <string name="photos_title">Artist photos from Spotify</string>
+    <string name="photos_fetch">Fetch photos</string>
+    <string name="photos_show">Show instead of album covers</string>
+    <string name="photos_stopped">Off</string>
+    <string name="photos_checked">%1$d of %2$d artists checked</string>
+    <plurals name="photos_missing">
+        <item quantity="one">See the %1$d artist not found</item>
+        <item quantity="other">See the %1$d artists not found</item>
+    </plurals>
+    <string name="photos_missing_title">Not found on Spotify</string>
+    <string name="photos_missing_note">Spotify has nobody with exactly these names. Tap one to look for it yourself, or to stop asking.</string>
+    <string name="photos_find_title">Find %1$s on Spotify</string>
+    <string name="photos_search">Search</string>
+    <string name="photos_none">No photo</string>
+    <string name="photos_searching">Searching Spotify…</string>
+    <string name="photos_none_found">Spotify found nobody with a photo for “%1$s”.</string>
+    <string name="photos_pick_title">Which one is %1$s?</string>
+    <string name="photos_choice">%1$s • %2$s followers</string>
+    <string name="photos_picked">Photo saved for %1$s.</string>
+    <string name="photos_none_saved">%1$s keeps the album cover, and Spindle stops asking Spotify.</string>
+    <string name="refresh_photos">refresh</string>
     <string name="refreshing_photos">Checking every artist photo in the background</string>
     <string name="photos_paused">Spotify asked for a break. Photos carry on after %1$s.</string>
     <string name="photo_from_spotify">Photo from Spotify • Open Spotify</string>
     <string name="spotify_playlists">Spotify playlists</string>
     <string name="spotify_welcome">Log in with your own Spotify account to see which songs of your playlists are on this phone.</string>
-    <string name="spotify_choose">Choose a playlist to find its songs on this phone.</string>
+    <string name="sort_playlists_by">Sort by</string>
+    <plurals name="playlist_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
+    <string name="search_playlists">Search playlists</string>
+    <string name="no_playlists_match">No playlists match.</string>
+    <string name="sorted_by">Sort: %1$s ▾</string>
+    <string name="playlist_order_name">Name (A to Z)</string>
+    <string name="playlist_order_name_descending">Name (Z to A)</string>
+    <string name="playlist_order_newest">Last changed (newest first)</string>
+    <string name="playlist_order_oldest">Last changed (oldest first)</string>
+    <string name="playlist_order_most_songs">Songs (most first)</string>
+    <string name="playlist_order_fewest_songs">Songs (fewest first)</string>
     <string name="spotify_none">You have no playlists on Spotify.</string>
     <string name="log_in">Log in with Spotify</string>
     <string name="log_out">Log out</string>
@@ -136,8 +193,23 @@
     <string name="no_browser">This phone has no app that can open Spotify\'s page.</string>
     <string name="log_in_again">Your login has ended. Please log in again.</string>
     <string name="not_added">Spotify refused this. If you just logged in, the app\'s owner needs to add your Spotify email first.</string>
+    <string name="not_added_own">Spotify refused this. Log in with the Spotify account that made your app, and check that Web API is ticked in its settings.</string>
     <string name="not_shared">Spotify doesn\'t let apps read this playlist. That is so for playlists Spotify makes itself.</string>
     <string name="too_many">Spotify is busy. Try again in a little while.</string>
+    <string name="too_many_until">Spotify asked for a break until %1$s. Try again after that.</string>
+    <string name="use_own_app">Use your own Spotify app</string>
+    <string name="change_spotify_app">Change Spotify app</string>
+    <string name="setup_steps">Your own app has Spotify\'s limits all to itself. It takes about two minutes.\n\n1. Open developer.spotify.com/dashboard and log in.\n2. Tap Create app. Give it any name and description.\n3. Under Redirect URIs, paste the address below and tap Add.\n4. Tick Web API, agree to the terms and save.\n5. Open Settings in your new app and copy its Client ID here.</string>
+    <string name="setup_watch">Watch how</string>
+    <!-- Put a guide video's address here; the button hides while it is empty. -->
+    <string name="setup_video_url" translatable="false"></string>
+    <string name="setup_redirect">Redirect URI</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="setup_client">Client ID</string>
+    <string name="setup_bad_client">A Client ID is 32 letters and numbers. Copy it again from your app\'s settings.</string>
+    <string name="save_app">Save</string>
+    <string name="forget_app">Use Spindle\'s app</string>
     <string name="spotify_error">Spotify answered with error %1$d.</string>
     <string name="odd_answer">Spotify sent an answer this app does not understand.</string>
     <string name="offline">Could not reach Spotify. Check the internet and try again.</string>
@@ -154,6 +226,18 @@
     <plurals name="cover_for_album">
         <item quantity="one">Use this cover for the whole album (%d song)</item>
         <item quantity="other">Use this cover for the whole album (%d songs)</item>
+    </plurals>
+    <plurals name="artist_count">
+        <item quantity="one">%1$d artist</item>
+        <item quantity="other">%1$d artists</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="genre_count">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genres</item>
     </plurals>
     <plurals name="song_count">
         <item quantity="one">%d song</item>

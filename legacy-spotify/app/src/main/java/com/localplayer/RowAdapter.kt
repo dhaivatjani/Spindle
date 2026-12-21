@@ -32,7 +32,9 @@ sealed interface Page {
 sealed interface Row {
     /** [queueIndex] is only set in the player's Up next list. */
     class OfSong(val song: Song, val queueIndex: Int = -1) : Row
-    class OfGroup(val title: String, val subtitle: String, val cover: Uri?, val opens: Page.Detail) : Row
+    class OfGroup(
+        val title: String, val subtitle: String, val cover: Uri?, val opens: Page.Detail, val fromSpotify: Boolean = false, val hasMenu: Boolean = true
+    ) : Row
 }
 
 class RowAdapter(
@@ -111,6 +113,7 @@ class RowAdapter(
         val size = ((if (isPlaylist) 170 else 130) * tile.resources.displayMetrics.density).toInt()
         design.bindTile(tile, covers, row.cover, size)
         showArtist(tile, row, size)
+        showSpotify(tile, row)
         tile.setOnClickListener { onOpen(row) }
         bindMenu(tile, row, row.title)
     }
@@ -146,9 +149,17 @@ class RowAdapter(
         else {
             design.bindRow(view, covers, cover, coverSize, playing)
             showArtist(view, row, coverSize)
+            showSpotify(view, row)
         }
         showMoving(view)
         bindMenu(view, row, title)
+    }
+
+    /** A small white Spotify mark, with a soft shadow, in the corner of synced playlists' covers. */
+    private fun showSpotify(view: View, row: Row) {
+        val cover = view.findViewById<View>(R.id.cover) as? MarkedCover ?: return
+        @Suppress("DEPRECATION") // The replacement needs Android 5.
+        cover.mark = if ((row as? Row.OfGroup)?.fromSpotify == true) cover.resources.getDrawable(R.drawable.spotify_mark) else null
     }
 
     private fun showArtist(view: View, row: Row, size: Int) {
@@ -169,7 +180,7 @@ class RowAdapter(
         val more = view.findViewById<ImageView>(R.id.more)
         val isPicked = picked?.contains((row as? Row.OfSong)?.song?.id)
         val hasMenu = row is Row.OfSong ||
-            row is Row.OfGroup && row.opens.tab in listOf(Tab.PLAYLISTS, Tab.ALBUMS)
+            row is Row.OfGroup && row.hasMenu && row.opens.tab in listOf(Tab.PLAYLISTS, Tab.ALBUMS)
         more.visibility = if (hasMenu) View.VISIBLE else View.GONE
         more.setImageResource(when (isPicked) { null -> R.drawable.ic_more; true -> R.drawable.ic_added; false -> R.drawable.ic_add })
         more.contentDescription = view.context.getString(

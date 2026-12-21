@@ -20,7 +20,9 @@ data class Song(
     val albumId: Long,
     val track: Int,
     val durationMs: Long,
-    val added: Long
+    val added: Long,
+    /** 0 if the tags give none. */
+    val year: Int = 0
 ) {
     // shortcut: an artist with a comma in the name ("Tyler, The Creator") is split in two.
     val artists = artist?.split(", ", "; ")?.map(String::trim)?.filter(String::isNotEmpty).orEmpty()
@@ -64,7 +66,7 @@ fun loadSongs(resolver: ContentResolver, only: String = "1", vararg values: Stri
         Media.EXTERNAL_CONTENT_URI,
         arrayOf(
             Media.DATA, Media._ID, Media.TITLE, Media.ARTIST, Media.ALBUM, Media.ALBUM_ID,
-            Media.TRACK, Media.DURATION, Media.DATE_ADDED
+            Media.TRACK, Media.DURATION, Media.DATE_ADDED, Media.YEAR
         ),
         "${Media.IS_MUSIC} != 0 AND $only",
         values,
@@ -80,7 +82,8 @@ fun loadSongs(resolver: ContentResolver, only: String = "1", vararg values: Stri
                 albumId = row.getLong(5),
                 track = row.getInt(6),
                 durationMs = row.getLong(7),
-                added = row.getLong(8)
+                added = row.getLong(8),
+                year = row.getInt(9)
             )
             song.mediaItem // Built here, off the main thread, so tapping a song is instant.
             add(song)

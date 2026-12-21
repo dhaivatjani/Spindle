@@ -35,8 +35,8 @@ private fun simple(text: String): String {
     return latin.lowercase().replace(OTHER, " ").trim()
 }
 
-/** Whether two names differ only in accents, signs or capitals. */
-fun sameName(a: String, b: String) = simple(a) == simple(b)
+/** Whether two names differ only in accents, signs, capitals or spaces: "100 RBH" is "100RBH", "A.R. Rahman" is "AR Rahman". */
+fun sameName(a: String, b: String) = simple(a).replace(" ", "") == simple(b).replace(" ", "")
 
 private class Name(title: String) {
     private val extras = BRACKETS.findAll(title).map { it.groupValues[1] } +

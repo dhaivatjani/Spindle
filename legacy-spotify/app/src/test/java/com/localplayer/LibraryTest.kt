@@ -54,4 +54,35 @@ class LibraryTest {
         assertEquals("3:05", formatDuration(185_900))
         assertEquals("61:00", formatDuration(3_660_000))
     }
+
+    @Test
+    fun groupSorts() {
+        fun titles(sort: GroupSort) = sort.apply(library.artists).map { it.title }
+        // Pritam has 2 songs (newest added 3), Arijit Singh and Amit Mishra 1 each (added 1 and 3).
+        assertEquals(listOf("Amit Mishra", "Arijit Singh", "Pritam"), titles(GroupSort.NAME))
+        assertEquals(listOf("Pritam", "Arijit Singh", "Amit Mishra"), titles(GroupSort.NAME_DESCENDING))
+        assertEquals(listOf("Pritam", "Amit Mishra", "Arijit Singh"), titles(GroupSort.MOST_SONGS))
+        assertEquals(listOf("Amit Mishra", "Arijit Singh", "Pritam"), titles(GroupSort.FEWEST_SONGS))
+        assertEquals(listOf("Amit Mishra", "Pritam", "Arijit Singh"), titles(GroupSort.RECENT))
+        assertEquals(listOf("Arijit Singh", "Amit Mishra", "Pritam"), titles(GroupSort.OLDEST))
+    }
+
+    @Test
+    fun albumYears() {
+        val old = Song("/o", 1, "O", null, "Old", 1, 0, 0, 0, year = 1999)
+        val new = Song("/n", 2, "N", null, "New", 2, 0, 0, 0, year = 2020)
+        val none = Song("/x", 3, "X", null, "Ageless", 3, 0, 0, 0)
+        val albums = Library(listOf(new, none, old)).albums
+        fun titles(sort: GroupSort) = sort.apply(albums).map { it.title }
+        assertEquals(listOf("New", "Old", "Ageless"), titles(GroupSort.YEAR_NEWEST))
+        assertEquals(listOf("Old", "New", "Ageless"), titles(GroupSort.YEAR_OLDEST)) // No year goes last both ways.
+    }
+
+    @Test
+    fun songSorts() {
+        fun titles(sort: Sort) = sort.apply(library.songs).map { it.title }
+        assertEquals(listOf("Closer", "Bulleya", "Ae Dil"), titles(Sort.TITLE_DESCENDING))
+        assertEquals(listOf("Ae Dil", "Closer", "Bulleya"), titles(Sort.OLDEST))
+        assertEquals(listOf("Bulleya", "Closer", "Ae Dil"), titles(Sort.SHORTEST))
+    }
 }

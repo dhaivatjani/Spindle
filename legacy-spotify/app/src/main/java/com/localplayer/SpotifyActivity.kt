@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
@@ -23,7 +24,31 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+
+enum class PlaylistOrder(val label: Int) {
+    NAME(R.string.playlist_order_name), NAME_DESCENDING(R.string.playlist_order_name_descending),
+    NEWEST(R.string.playlist_order_newest), OLDEST(R.string.playlist_order_oldest),
+    MOST_SONGS(R.string.playlist_order_most_songs), FEWEST_SONGS(R.string.playlist_order_fewest_songs);
+
+    val byDate get() = this == NEWEST || this == OLDEST
+}
+
+/** [changed] is each playlist's last added song, by id. Unknown dates and counts go last; ties go by name. */
+fun sortPlaylists(playlists: List<SpotifyPlaylist>, order: PlaylistOrder, changed: Map<String, String>): List<SpotifyPlaylist> {
+    val byName = compareBy(String.CASE_INSENSITIVE_ORDER, SpotifyPlaylist::name)
+    val date = { it: SpotifyPlaylist -> changed[it.id]?.ifEmpty { null } }
+    val songs = { it: SpotifyPlaylist -> it.songs.takeIf { n -> n >= 0 } }
+    return playlists.sortedWith(when (order) {
+        PlaylistOrder.NAME -> byName
+        PlaylistOrder.NAME_DESCENDING -> compareByDescending(String.CASE_INSENSITIVE_ORDER, SpotifyPlaylist::name) // Not reversed(): Android 5 lacks it.
+        PlaylistOrder.NEWEST -> compareBy<SpotifyPlaylist, String?>(nullsLast(reverseOrder()), date).then(byName)
+        PlaylistOrder.OLDEST -> compareBy<SpotifyPlaylist, String?>(nullsLast(), date).then(byName)
+        PlaylistOrder.MOST_SONGS -> compareBy<SpotifyPlaylist, Int?>(nullsLast(reverseOrder()), songs).then(byName)
+        PlaylistOrder.FEWEST_SONGS -> compareBy<SpotifyPlaylist, Int?>(nullsLast(), songs).then(byName)
+    })
+}
 
 /** Lists the person's Spotify playlists, and finds the songs of one of them on this phone. */
 class SpotifyActivity : Activity() {
@@ -40,6 +65,17 @@ class SpotifyActivity : Activity() {
     private val message by lazy { findViewById<TextView>(R.id.spotify_message) }
     private val button by lazy { findViewById<Button>(R.id.spotify_button) }
     private val list by lazy { findViewById<ListView>(R.id.spotify_list) }
+    private val search by lazy { findViewById<EditText>(R.id.spotify_search) }
+    private val sort by lazy { findViewById<Button>(R.id.spotify_sort) }
+    private val tools by lazy { findViewById<View>(R.id.spotify_tools) }
+    private val count by lazy { findViewById<TextView>(R.id.spotify_count) }
+    private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    private var order
+        get() = PlaylistOrder.entries.find { it.name == settings.getString(ORDER, null) } ?: PlaylistOrder.NAME
+        set(value) = settings.edit().putString(ORDER, value.name).apply()
+
+    /** Each playlist's last added song, by id, once a date order needed them. */
+    private val changed = HashMap<String, String>()
     private var playlists: List<SpotifyPlaylist>? = null
     private var open: SpotifyPlaylist? = null
 
@@ -66,6 +102,13 @@ class SpotifyActivity : Activity() {
         findViewById<View>(R.id.spotify_back).setOnClickListener { goBack() }
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ -> choose(adapter.items[position]) }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable) {
+                if (open == null && playlists != null) fillPlaylists()
+            }
+        })
         start(intent)
     }
 
@@ -113,8 +156,11 @@ class SpotifyActivity : Activity() {
     private fun show(heading: String, text: String, items: List<Item> = emptyList()) {
         title.text = heading
         message.text = text
+        message.show(text.isNotEmpty())
         button.show(false)
         action.show(false)
+        search.show(false)
+        tools.show(false)
         adapter.items = items
         adapter.notifyDataSetChanged()
         list.setSelection(0)
@@ -147,23 +193,72 @@ class SpotifyActivity : Activity() {
             .filter { it.name.startsWith(LOGIN_FILE.substringBefore('.')) }
             .maxByOrNull { it.lastModified() }
             ?: return Toast.makeText(this, R.string.no_other_login, Toast.LENGTH_LONG).show()
-        val refresh = runCatching { JSONObject(file.readText()).getString("refresh") }.getOrNull()
+        val login = runCatching { JSONObject(file.readText()) }.getOrNull()
+        val refresh = login?.optString("refresh").orEmpty()
         file.delete()
-        if (refresh == null) return Toast.makeText(this, R.string.no_other_login, Toast.LENGTH_LONG).show()
-        spotify.useLogin(refresh)
+        if (refresh.isEmpty()) return Toast.makeText(this, R.string.no_other_login, Toast.LENGTH_LONG).show()
+        spotify.useLogin(refresh, login?.optString("client").orEmpty()) // Older files have no client: this app's own.
         loadPlaylists { PhotoWork.start(this) }
     }
 
     private fun showPlaylists() {
         val found = playlists ?: return loadPlaylists()
+        if (order.byDate && found.any { it.id !in changed }) return loadDates(found)
         request++
         open = null
-        show(
-            getString(R.string.spotify_playlists),
-            getString(if (found.isEmpty()) R.string.spotify_none else R.string.spotify_choose),
-            found.map(Item::OfPlaylist)
-        )
+        show(getString(R.string.spotify_playlists), "")
+        fillPlaylists()
+        search.show(found.isNotEmpty())
+        tools.show(found.isNotEmpty())
+        sort.setOnClickListener { chooseOrder() }
+        sort.text = getString(R.string.sorted_by, getString(order.label))
         offerLogOut()
+    }
+
+    /** Only the list and its message, so typing in the search keeps its place. */
+    private fun fillPlaylists() {
+        val found = playlists ?: return
+        val query = search.text.toString().trim()
+        val shown = sortPlaylists(found.filter { it.name.contains(query, ignoreCase = true) }, order, changed)
+        message.text = when {
+            found.isEmpty() -> getString(R.string.spotify_none)
+            shown.isEmpty() -> getString(R.string.no_playlists_match)
+            else -> ""
+        }
+        message.show(message.text.isNotEmpty())
+        count.text = resources.getQuantityString(R.plurals.playlist_count, shown.size, shown.size)
+        adapter.items = shown.map(Item::OfPlaylist)
+        adapter.notifyDataSetChanged()
+        list.setSelection(0)
+    }
+
+    private fun chooseOrder() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.sort_playlists_by)
+            .setSingleChoiceItems(PlaylistOrder.entries.map { getString(it.label) }.toTypedArray(), order.ordinal) { dialog, which ->
+                dialog.dismiss()
+                order = PlaylistOrder.entries[which]
+                showPlaylists()
+            }
+            .show()
+    }
+
+    /** One request for each hundred songs, four playlists at a time; only changed playlists ask again. */
+    private fun loadDates(found: List<SpotifyPlaylist>) {
+        load(getString(R.string.spotify_playlists), retry = { loadDates(found) }, work = {
+            val pool = Executors.newFixedThreadPool(4)
+            try {
+                found.filter { it.id !in changed }.map { pool.submit<Pair<String, String>> { it.id to spotify.lastAdded(it) } }
+                    .associate { it.get() }
+            } catch (e: ExecutionException) {
+                throw e.cause ?: e
+            } finally {
+                pool.shutdownNow()
+            }
+        }) {
+            changed += it
+            showPlaylists()
+        }
     }
 
     private fun offerLogOut() = action.offer(R.string.log_out) {
@@ -259,8 +354,14 @@ class SpotifyActivity : Activity() {
     private fun explain(problem: Throwable) = when (problem) {
         is LoggedOut -> getString(R.string.log_in_again)
         is HttpError -> when (problem.code) {
-            403, 404 -> getString(if (open == null) R.string.not_added else R.string.not_shared)
-            429 -> getString(R.string.too_many)
+            403, 404 -> getString(when {
+                open != null -> R.string.not_shared
+                spotify.ownApp.isEmpty() -> R.string.not_added
+                else -> R.string.not_added_own
+            })
+            429 -> spotify.pausedUntil.takeIf { it > System.currentTimeMillis() }
+                ?.let { getString(R.string.too_many_until, android.text.format.DateFormat.getTimeFormat(this).format(it)) }
+                ?: getString(R.string.too_many)
             else -> getString(R.string.spotify_error, problem.code)
         }
         is JSONException -> getString(R.string.odd_answer)
@@ -365,7 +466,9 @@ class SpotifyActivity : Activity() {
         /** Opens this screen to bring the playlist with this name up to date. */
         const val SYNC = "sync"
 
-        /** What Spindle Trial on the other phone names the file. */
+        private const val ORDER = "spotify_order"
+
+        /** What Spindle Pro on the other phone names the file. */
         const val LOGIN_FILE = "spindle-login.txt"
     }
 }

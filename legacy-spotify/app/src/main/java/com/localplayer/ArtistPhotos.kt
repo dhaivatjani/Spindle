@@ -23,6 +23,15 @@ class ArtistPhoto(val picture: Bitmap, val link: Uri)
 
 private const val DAY = 24 * 60 * 60 * 1000L
 
+/** shortcut: a developer's pause while testing other things. Saved photos still show; set false to fetch again. */
+const val FETCH_PAUSED = false
+
+/** When name matching last got better (spaces and dots stopped mattering): "not found" from before then is asked again. */
+const val MATCHING_CHANGED = 1797876000000L // 21 December 2026, 23:30 in India.
+
+/** The "fetched" time of a photo the person picked, or of "no photo" they asked for: never checked again. */
+const val PICKED = Long.MAX_VALUE
+
 /** For large photos: two days from the last visit, and never over two weeks. */
 fun mayKeepPhoto(now: Long, visited: Long, fetched: Long) = now - visited in 0..2 * DAY && now - fetched in 0..14 * DAY
 
@@ -30,13 +39,16 @@ fun mayKeepPhoto(now: Long, visited: Long, fetched: Long) = now - visited in 0..
 fun oldPictureStays(hadPicture: Boolean, oldLarge: String?, newLarge: String?) = hadPicture && (newLarge == null || newLarge == oldLarge)
 
 /** What is kept of an artist. No [link] means Spotify does not know them. The [large] photo is only an address. */
-private class Saved(val fetched: Long, val link: String, val large: String, val small: ByteArray)
+private class Saved(val fetched: Long, val link: String, val large: String, val small: ByteArray) {
+    /** A "not found" from older matching rules, so not to be trusted. */
+    val stale get() = link.isEmpty() && fetched < MATCHING_CHANGED
+}
 
 /**
  * Spotify's pictures of artists. Use it on the main thread. Small ones are kept for good and
- * [PhotoJob] checks them every two weeks; large ones only stay for a while after a visit.
+ * [PhotoJob] checks them every week; large ones only stay for a while after a visit.
  */
-class ArtistPhotos(context: Context, private val spotify: Spotify) {
+class ArtistPhotos(private val context: Context, private val spotify: Spotify) {
     private val disk = worker()
     private val network = worker() // Its own, so saved photos need not wait for new ones.
     private val main = Handler(Looper.getMainLooper())
@@ -48,20 +60,21 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
     /** Each file was last changed when its artist was last seen. */
     private val folder = folder(context)
 
-    @Volatile
-    private var kept = false
-
     /** Until when Spotify told us to leave it alone. */
     @Volatile
     private var pausedUntil = 0L
 
     /** Whether photos may show, so the credit should too. */
-    val available get() = spotify.loggedIn || kept
+    val available get() = spotify.loggedIn && PhotoWork.showing(context)
+
+    private val fetching get() = PhotoWork.fetching(context) && !FETCH_PAUSED
+
+    /** Only one count at a time: every render asks. */
+    private val counting = java.util.concurrent.atomic.AtomicBoolean()
 
     init {
         disk.execute {
             File(context.cacheDir, "artists").deleteRecursively() // Where they lived before.
-            kept = !folder.list().isNullOrEmpty()
             for (large in folder.listFiles { _, name -> name.endsWith(LARGE) }.orEmpty()) {
                 if (!runCatching { isFresh(large) }.getOrDefault(false)) large.delete()
             }
@@ -73,8 +86,8 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
 
     /** For list rows, after their usual cover was set: puts the artist's photo over it. Null clears a reused row. */
     fun into(view: ImageView, artist: String?, size: Int) {
-        view.setTag(R.id.cover, artist)
-        if (artist != null) load(artist, size, { view.getTag(R.id.cover) == artist }) {
+        view.setTag(R.id.artist_photo, artist)
+        if (artist != null && available) load(artist, size, { view.getTag(R.id.artist_photo) == artist }) {
             view.tag = it.link // So the usual cover does not come over it.
             view.setImageBitmap(it.picture)
         }
@@ -82,6 +95,7 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
 
     /** Calls [done] only if there is a photo. Without a [size] it is the large one. */
     fun load(artist: String, size: Int?, wanted: () -> Boolean, done: (ArtistPhoto) -> Unit) {
+        if (!available) return
         val file = fileOf(folder, artist)
         val key = "$artist@$size"
         known.get(key)?.let {
@@ -100,14 +114,14 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
             if (!wanted()) return@execute
             val saved = read(file)
             touch(file)
-            if (saved?.link?.isEmpty() == true) show(null)
+            if (saved?.link?.isEmpty() == true && !saved.stale) show(null)
             else saved?.let { runCatching { photo(it, file, size, mayDownload = false) }.getOrNull() }?.let(::show)
-                ?: if (spotify.loggedIn) network.execute {
+                ?: if (fetching) network.execute {
                     if (!wanted()) return@execute
                     runCatching {
                         // Another row may have fetched it meanwhile.
-                        val artistNow = read(file) ?: if (System.currentTimeMillis() < pausedUntil) return@execute else {
-                            Thread.sleep(300) // Spotify minds bursts.
+                        val artistNow = read(file)?.takeUnless { it.stale } ?: if (System.currentTimeMillis() < pausedUntil) return@execute else {
+                            Thread.sleep(3000) // Spotify minds bursts: a few hundred quick ones bring a day's break.
                             fetch(spotify, artist, file)
                         }
                         show(if (artistNow.link.isEmpty()) null else photo(artistNow, file, size, mayDownload = true))
@@ -123,7 +137,7 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
         val jpeg = if (size != null) saved.small else {
             val large = File(file.path + LARGE)
             if (large.isFile) large.readBytes()
-            else if (!mayDownload || !spotify.loggedIn) return null
+            else if (!mayDownload || !fetching) return null
             else download(saved.large).also { bytes -> write(large) { it.write(bytes) } }
         }
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -132,6 +146,28 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
         options.inJustDecodeBounds = false
         val picture = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options) ?: throw IOException("Unreadable photo")
         return ArtistPhoto(picture, Uri.parse(saved.link))
+    }
+
+    /** On the main thread: how many of [artists] were looked up, and which of those Spotify does not know. */
+    fun progress(artists: List<String>, done: (checked: Int, missing: List<String>) -> Unit) {
+        if (!counting.compareAndSet(false, true)) return
+        disk.execute {
+            var checked = 0
+            val missing = mutableListOf<String>()
+            for (artist in artists) {
+                val saved = headOf(fileOf(folder, artist))?.takeUnless { it.stale } ?: continue
+                checked++
+                if (saved.link.isEmpty() && saved.fetched != PICKED) missing += artist
+            }
+            counting.set(false)
+            main.post { done(checked, missing) }
+        }
+    }
+
+    /** After [pick]: drops what is remembered of [artist], so their rows look again. */
+    fun forget(artist: String) {
+        unknown -= artist
+        known.snapshot().keys.filter { it.startsWith("$artist@") }.forEach { known.remove(it) }
     }
 
     fun close() {
@@ -155,17 +191,20 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
          */
         fun update(context: Context, spotify: Spotify, artists: List<String>, since: Long, stop: () -> Boolean): Boolean {
             val folder = folder(context)
-            for (artist in artists) {
+            // Old "not found" answers first: they are likely found now.
+            val (stale, rest) = artists.partition { headOf(fileOf(folder, it))?.stale == true }
+            for (artist in stale + rest) {
                 if (stop()) return false
                 val file = fileOf(folder, artist)
-                if ((read(file)?.fetched ?: 0) >= since) continue
+                val saved = headOf(file)
+                if (saved != null && saved.fetched >= since && !saved.stale) continue
                 try {
                     fetch(spotify, artist, file)
                 } catch (e: HttpError) {
                     if (e.code == 429 || e.code >= 500) throw e
                     Log.w("ArtistPhotos", "Skipped $artist", e) // One bad photo must not stop the rest.
                 }
-                Thread.sleep(1000) // Everyone with this app shares one limit.
+                Thread.sleep(4000) // Everyone with this app shares one small limit.
             }
             return true
         }
@@ -182,13 +221,23 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
                     File(file.path + LARGE).delete() // Belonged to the last look.
                 }
             }
-            write(file) {
-                it.writeLong(saved.fetched)
-                it.writeUTF(saved.link)
-                it.writeUTF(saved.large)
-                it.write(saved.small)
-            }
+            keep(file, saved)
             return saved
+        }
+
+        /** The person's own pick for [artist], found on Spotify by hand. No [page] means no photo, and no more asking. */
+        fun pick(context: Context, artist: String, page: ArtistPage?) {
+            val file = fileOf(folder(context), artist)
+            val saved = if (page == null) Saved(PICKED, "", "", ByteArray(0)) else Saved(PICKED, page.link, page.large, download(page.small))
+            File(file.path + LARGE).delete()
+            keep(file, saved)
+        }
+
+        private fun keep(file: File, saved: Saved) = write(file) {
+            it.writeLong(saved.fetched)
+            it.writeUTF(saved.link)
+            it.writeUTF(saved.large)
+            it.write(saved.small)
         }
 
         /** Null if there is none. */
@@ -198,10 +247,16 @@ class ArtistPhotos(context: Context, private val spotify: Spotify) {
             }
         }.getOrNull()
 
+        /** Without the photos, so going through a thousand artists stays quick. Null if never looked up. */
+        private fun headOf(file: File): Saved? = runCatching {
+            DataInputStream(file.inputStream().buffered()).use { Saved(it.readLong(), it.readUTF(), "", ByteArray(0)) }
+        }.getOrNull()
+
         private fun isFresh(file: File): Boolean {
             val details = File(file.path.removeSuffix(LARGE))
             val fetched = DataInputStream(details.inputStream()).use { it.readLong() }
-            return mayKeepPhoto(System.currentTimeMillis(), file.lastModified(), fetched)
+            val now = System.currentTimeMillis()
+            return mayKeepPhoto(now, file.lastModified(), minOf(fetched, now)) // A pick has no real date.
         }
 
         private fun touch(file: File) {

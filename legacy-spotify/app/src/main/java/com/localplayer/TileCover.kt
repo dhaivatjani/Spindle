@@ -2,10 +2,9 @@ package com.localplayer
 
 import android.content.Context
 import android.util.AttributeSet
-import android.widget.ImageView
 
 /** A cover as wide as its place: square, or half as high when [wide]. Never over half the screen, so songs show below. */
-class TileCover(context: Context, attrs: AttributeSet?) : ImageView(context, attrs) {
+class TileCover(context: Context, attrs: AttributeSet?) : MarkedCover(context, attrs) {
     var wide = false
         set(value) {
             if (field == value) return

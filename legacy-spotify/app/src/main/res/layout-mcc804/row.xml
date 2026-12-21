@@ -9,7 +9,7 @@
     android:paddingRight="4dp"
     android:paddingBottom="6dp">
 
-    <ImageView
+    <com.localplayer.MarkedCover
         android:id="@+id/cover"
         android:layout_width="50dp"
         android:layout_height="50dp"

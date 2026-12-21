@@ -64,7 +64,19 @@ enum class Look(val label: Int, private val mcc: Int, val design: Design) {
         val resources = base.resources
         @Suppress("DEPRECATION")
         resources.updateConfiguration(Configuration(resources.configuration).also { it.mcc = mcc }, resources.displayMetrics)
+        forgetDrawn(resources)
         return base
+    }
+
+    /**
+     * Android 4.1 and older keep shapes already drawn, with the last look's colours in them: a tile
+     * came back in Dial's colours in Default. Its caches have no public way to be emptied.
+     */
+    private fun forgetDrawn(resources: android.content.res.Resources) {
+        for (name in listOf("mDrawableCache", "mColorDrawableCache", "mColorStateListCache")) runCatching {
+            val cache = android.content.res.Resources::class.java.getDeclaredField(name).apply { isAccessible = true }.get(resources)
+            cache?.javaClass?.getMethod("clear")?.invoke(cache)
+        }
     }
 
     companion object {
