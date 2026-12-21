@@ -1,8 +1,0 @@
-<!-- drawable/ic_list.xml in this look's colours: Android 4 gets icons drawn ahead, in one colour. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path android:fillColor="#14252B" android:pathData="M4,5h3v3h-3zM9,5h11v3h-11zM4,10.5h3v3h-3zM9,10.5h11v3h-11zM4,16h3v3h-3zM9,16h11v3h-11z" />
-</vector>
