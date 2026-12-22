@@ -283,6 +283,7 @@ class SpotifyActivity : Activity() {
     private fun showCount() {
         val found = found()
         message.text = getString(R.string.found_of, matches.count { it.sure || it in confirmed }, matches.size)
+        message.show(true)
         if (found.isEmpty()) action.show(false) else action.offer(R.string.save) { save() }
     }
 

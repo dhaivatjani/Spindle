@@ -128,8 +128,9 @@ class Spotify(private val saved: SharedPreferences) {
     fun tracks(playlist: SpotifyPlaylist) = all("playlists/${playlist.id}/items", 100).mapNotNull { entry ->
         val item = entry.optJSONObject("item") ?: return@mapNotNull null
         val artists = item.optJSONArray("artists") ?: return@mapNotNull null
+        val name = item.optString("name").ifBlank { return@mapNotNull null } // A removed song can stay as an entry without a name.
         Track(
-            item.optString("name"),
+            name,
             List(artists.length()) { artists.getJSONObject(it).optString("name") },
             item.optLong("duration_ms"),
             item.optJSONObject("external_urls")?.optString("spotify")?.ifEmpty { null },
