@@ -226,6 +226,15 @@
                     android:src="@drawable/ic_sleep" />
 
                 <ImageButton
+                    android:id="@+id/lyrics"
+                    style="@style/IconButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/lyrics"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_lyrics" />
+
+                <ImageButton
                     android:id="@+id/queue"
                     style="@style/IconButton"
                     android:layout_width="48dp"
@@ -281,6 +290,15 @@
                         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                         android:fadingEdgeLength="24dp"
                         android:layout_marginBottom="@dimen/panel_overlap"
+                        android:requiresFadingEdge="vertical"
+                        android:visibility="gone" />
+
+                    <com.localplayer.LyricsList
+                        android:id="@+id/lyrics_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginBottom="@dimen/panel_overlap"
+                        android:fadingEdgeLength="24dp"
                         android:requiresFadingEdge="vertical"
                         android:visibility="gone" />
                 </FrameLayout>

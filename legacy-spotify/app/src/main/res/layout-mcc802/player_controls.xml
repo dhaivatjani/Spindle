@@ -22,7 +22,7 @@
             style="@style/IconButton"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:padding="10dp" />
+            android:padding="3dp" />
         <ImageButton
             android:id="@id/exo_prev"
             style="@style/IconButton"
@@ -60,6 +60,6 @@
             style="@style/IconButton"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:padding="10dp" />
+            android:padding="3dp" />
     </LinearLayout>
 </LinearLayout>

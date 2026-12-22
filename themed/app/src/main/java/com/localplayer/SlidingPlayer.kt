@@ -20,7 +20,7 @@ class SlidingPlayer(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     private val library by lazy { findViewById<View>(R.id.library) }
     private val mini by lazy { findViewById<View>(R.id.mini) }
     private val sheet by lazy { findViewById<View>(R.id.sheet) }
-    private val queue by lazy { findViewById<View>(R.id.queue_list) }
+    private val scrolling by lazy { listOf<View>(findViewById(R.id.queue_list), findViewById(R.id.lyrics_list)) }
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val flingSpeed = 500 * resources.displayMetrics.density
     private val tracker = VelocityTracker.obtain()
@@ -90,7 +90,7 @@ class SlidingPlayer(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                 val dy = event.y - startY
                 if (maxOf(abs(dx), abs(dy)) > touchSlop) {
                     watching = false // Decided once for each touch.
-                    val rightWay = if (isOpen) dy > 0 && !(isOver(queue, startX, startY) && queue.canScrollVertically(-1))
+                    val rightWay = if (isOpen) dy > 0 && scrolling.none { isOver(it, startX, startY) && it.canScrollVertically(-1) }
                     else dy < 0
                     if (rightWay && abs(dy) > abs(dx)) startPulling(event.y)
                 }

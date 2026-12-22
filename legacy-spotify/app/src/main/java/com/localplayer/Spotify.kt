@@ -22,8 +22,9 @@ class ArtistPage(val link: String, val small: String, val large: String)
 /** One of the artists a search found. [followers] is 0 if Spotify does not say. */
 class ArtistChoice(val name: String, val followers: Int, val page: ArtistPage)
 
-fun download(url: String): ByteArray {
+fun download(url: String, agent: String? = null): ByteArray {
     val link = URL(url).openConnection() as HttpsURLConnection
+    if (agent != null) link.setRequestProperty("User-Agent", agent) // Android's own names the phone.
     secure(link)
     link.connectTimeout = 15_000
     link.readTimeout = 15_000

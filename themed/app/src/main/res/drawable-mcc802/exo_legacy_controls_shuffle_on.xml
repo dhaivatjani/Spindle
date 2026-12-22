@@ -1,0 +1,8 @@
+<!-- Replaces the Media3 icon of the same name. On: a circle with the icon cut out, so the cover's colour shows through. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="42dp"
+    android:height="42dp"
+    android:viewportWidth="42"
+    android:viewportHeight="42">
+    <path android:fillColor="#FFFFFF" android:pathData="M0,21a21,21 0,1 1,42 0a21,21 0,1 1,-42 0zM19.6,18.2L14.4,13L13,14.4L18.2,19.6zM23.5,13L25.5,15L13,27.6L14.4,29L27,16.5L29,18.5L29,13zM23.8,22.4L22.4,23.8L25.5,26.9L23.5,29L29,29L29,23.5L27,25.5z" />
+</vector>

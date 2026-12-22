@@ -13,6 +13,7 @@
     <dimen name="panel_overlap">0dp</dimen>
     <dimen name="top_bar_height">56dp</dimen>
     <color name="tile">#26262B</color>
+    <color name="note_icon">@color/ink</color> <!-- The ground takes the cover's colour, which can clash with the accent. -->
     <dimen name="tile_corner">0dp</dimen>
     <bool name="big_title">false</bool>
 
@@ -91,6 +92,12 @@
         <item name="legacyFont">sans-serif-medium</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:textSize">17sp</item>
+    </style>
+    <style name="Lyrics">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="legacyFont">sans-serif-medium</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">22sp</item>
     </style>
     <style name="TileTitle">
         <item name="android:fontFamily">sans-serif-black</item>

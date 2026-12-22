@@ -21,7 +21,7 @@ Two questions decide it:
 ### Why there are four
 
 - **Spindle** is the base: a complete player that can't go online. It never asks for internet permission, so Android itself keeps it offline.
-- **Spindle Pro** is Spindle plus the things that need the internet: finding your Spotify playlists among the songs on your phone, and showing photos of your artists. It's a separate app so that Spindle can stay fully offline. **[Read what Pro can do](PRO.md).**
+- **Spindle Pro** is Spindle plus the things that need the internet: finding your Spotify playlists among the songs on your phone, showing photos of your artists and showing synced lyrics. It's a separate app so that Spindle can stay fully offline. **[Read what Pro can do](PRO.md).**
 - **The two Android 4 versions** exist because the main ones play music with Media3, which needs Android 5. They use Android's own player instead, and their screens are fitted to small phones.
 
 ### Side by side
@@ -34,7 +34,7 @@ Two questions decide it:
 | Four themes | Yes | Yes | Yes | Yes |
 | Spotify playlists | No | No | Yes | Yes |
 | Artist photos | No | No | Yes | Yes |
-| Internet permission | Never asked for | Never asked for | Used for Spotify only | Used for Spotify only |
+| Internet permission | Never asked for | Never asked for | Used for Spotify and lyrics only | Used for Spotify and lyrics only |
 
 They all install beside each other, so you can try more than one. Each keeps its own playlists.
 

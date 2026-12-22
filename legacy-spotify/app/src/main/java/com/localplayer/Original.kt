@@ -50,11 +50,13 @@ object Original : Design {
     }
 
     @Suppress("DEPRECATION") // The replacement getColor needs Android 6.
-    override fun showQueue(sheet: View, open: Boolean) {
-        // Keeps the list readable.
-        sheet.findViewById<ImageView>(R.id.backdrop).setColorFilter(if (open) 0x80000000.toInt() else 0)
-        sheet.findViewById<ImageButton>(R.id.queue)
-            .setColorFilter(if (open) sheet.resources.getColor(R.color.accent) else Color.WHITE)
+    override fun showPanel(sheet: View, panel: Panel) {
+        // Keeps the list and the words readable.
+        sheet.findViewById<ImageView>(R.id.backdrop).setColorFilter(if (panel == Panel.COVER) 0 else 0x80000000.toInt())
+        for ((id, its) in listOf(R.id.queue to Panel.QUEUE, R.id.lyrics to Panel.LYRICS)) {
+            sheet.findViewById<ImageButton>(id)
+                .setColorFilter(if (panel == its) sheet.resources.getColor(R.color.accent) else Color.WHITE)
+        }
     }
 }
 

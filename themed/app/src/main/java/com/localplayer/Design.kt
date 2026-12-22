@@ -8,6 +8,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 
+/** What the player shows above the song's name. */
+enum class Panel { COVER, QUEUE, LYRICS }
+
 /** What a theme does beyond its resources. */
 interface Design {
     /** Runs once for the screen. */
@@ -27,10 +30,13 @@ interface Design {
     fun showSong(sheet: View, mini: View, cover: Bitmap?, uri: Uri?) = Unit
     fun showPlaying(sheet: View, playing: Boolean) = Unit
 
-    fun showQueue(sheet: View, open: Boolean) {
+    fun showPanel(sheet: View, panel: Panel) {
         sheet.findViewById<ImageButton>(R.id.queue)
-            .setImageResource(if (open) R.drawable.ic_queue_on else R.drawable.ic_queue)
-        sheet.findViewById<View>(R.id.sheet_title).isActivated = open // Big titles make room for the list.
+            .setImageResource(if (panel == Panel.QUEUE) R.drawable.ic_queue_on else R.drawable.ic_queue)
+        sheet.findViewById<ImageButton>(R.id.lyrics)
+            .setImageResource(if (panel == Panel.LYRICS) R.drawable.ic_lyrics_on else R.drawable.ic_lyrics)
+        // Big titles make room for the list or the words.
+        sheet.findViewById<View>(R.id.sheet_title).isActivated = panel != Panel.COVER
     }
 }
 

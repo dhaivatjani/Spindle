@@ -2,7 +2,7 @@
 
 <h1 align="center">Spindle Pro</h1>
 
-Spindle Pro is [Spindle](README.md) with your Spotify playlists and photos of your artists. It does everything Spindle does, and this page covers what it adds.
+Spindle Pro is [Spindle](README.md) with your Spotify playlists, photos of your artists and synced lyrics. It does everything Spindle does, and this page covers what it adds.
 
 **It still plays only the songs on your phone.** Pro reads your playlists' song lists from Spotify and finds those songs among your own files. It doesn't play or download music from Spotify.
 
@@ -82,6 +82,15 @@ A large library takes a while. Pro waits a few seconds between artists, because 
 
 Spaces, dots and accents in names don't matter: "100 RBH" and "100RBH" are the same artist.
 
+## Lyrics
+
+Tap the quote marks at the top of the player to swap the cover for the song's lyrics. The line being sung lights up and the list follows the song. Tap a line to jump to it. Tap the quote marks again, or press Back, to return to the cover.
+
+- **Where they come from:** first the song's own file, then [LRCLIB](https://lrclib.net), a free collection anyone can add to. LRCLIB is only asked about songs whose lyrics you open.
+- **Punjabi and Urdu:** each line has its pronunciation in English letters below it. Pro uses a version someone wrote if LRCLIB has one, and otherwise works it out itself. Urdu leaves out most short vowels, so expect some mistakes there.
+- **Offline:** lyrics found once are kept on the phone.
+- **Missing ones:** some songs only have lyrics without timings, which stay still, and some have none. Pro looks again after a week.
+
 ## Use your own Spotify app
 
 Everything that talks to Spotify does it through a "Spotify app", a free registration on Spotify's website. Pro has one built in, but it has two problems: it only lets in people its owner has added, and everyone who uses it shares one limit.
@@ -137,7 +146,7 @@ Android 4 also can't make the secure connections Spotify needs, so this build co
 ## Your privacy
 
 - **What Pro can see:** your playlists, including private ones and those you share with others. It asks Spotify for nothing else, and it can't change them.
-- **What it sends:** requests go straight from your phone to Spotify. If photos are on, that includes the names of your artists. There is no Spindle server.
+- **What it sends:** requests go straight from your phone to Spotify. If photos are on, that includes the names of your artists. Opening a song's lyrics sends its title and artist to LRCLIB, unless they are already on the phone. There is no Spindle server.
 - **Logging out** removes your login from the phone. Your saved playlists and the small artist photos stay.
 
 ## License

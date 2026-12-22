@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fills the lyrics' place when there are none. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingLeft="28dp"
+    android:paddingRight="28dp">
+
+    <ImageView
+        android:id="@+id/note_icon"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/note_circle"
+        android:importantForAccessibility="no"
+        android:padding="24dp"
+        android:src="@drawable/ic_lyrics"
+        android:tint="@color/note_icon" />
+
+    <TextView
+        android:id="@+id/note_title"
+        style="@style/Lyrics"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textSize="22sp" />
+
+    <TextView
+        android:id="@+id/note_detail"
+        style="@style/Lyrics"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:alpha="0.7"
+        android:gravity="center"
+        android:paddingTop="6dp"
+        android:textSize="16sp" />
+</LinearLayout>

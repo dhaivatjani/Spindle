@@ -15,6 +15,13 @@
     <string name="genres">genres</string>
     <string name="favourites">Favourites</string>
     <string name="up_next">Up next</string>
+    <string name="lyrics">Lyrics</string>
+    <string name="no_lyrics">No lyrics yet</string>
+    <string name="no_lyrics_detail">Nobody has added words for this song.</string>
+    <string name="finding_lyrics">Looking for lyrics…</string>
+    <string name="finding_lyrics_detail">They are kept on this phone once found.</string>
+    <string name="lyrics_offline">Couldn\'t look for lyrics</string>
+    <string name="lyrics_offline_detail">Check your internet, then open them again.</string>
     <string name="back">Back</string>
     <string name="search">Search</string>
     <string name="search_hint">Songs, artists, albums, playlists</string>

@@ -79,6 +79,7 @@ object Crate : Design {
 
     private fun ink(view: View, ink: Int) {
         when (view) {
+            is LyricsList -> view.ink = ink
             is RecyclerView -> Unit // The queue's rows have colours of their own.
             is ViewGroup -> for (i in 0 until view.childCount) ink(view.getChildAt(i), ink)
             is TextView -> view.setTextColor(ink)

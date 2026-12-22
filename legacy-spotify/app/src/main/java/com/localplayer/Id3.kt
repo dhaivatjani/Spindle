@@ -53,6 +53,12 @@ class Id3 private constructor(private val version: Int, val oldSize: Int, privat
             return if (at < data.size) data.copyOfRange(at, data.size) else null
         }
 
+    /** The words inside a USLT frame: alphabet, language (3 letters), description, 0, words. For [parseLyrics]. */
+    val lyrics: String?
+        get() = frames.filter { it.id == "USLT" }.firstNotNullOfOrNull { frame ->
+            decode(frame, 4).substringAfter('\u0000').trim('\uFEFF', '\u0000').trim().ifEmpty { null }
+        }
+
     /** An empty text removes the field. [cover] is a JPEG and replaces every picture. */
     fun with(changes: Map<Field, String>, cover: ByteArray? = null): Id3 {
         val replaced = changes.keys.flatMap { it.frames.toList() } + listOfNotNull("APIC".takeIf { cover != null })
@@ -114,9 +120,14 @@ class Id3 private constructor(private val version: Int, val oldSize: Int, privat
 
         private val FRAME_ID = Regex("[A-Z0-9]{4}")
 
-        private fun text(frame: Frame): String {
+        /** Version 2.4 separates several values with a zero. */
+        private fun text(frame: Frame) = decode(frame, 1).split('\u0000')
+            .map { it.removePrefix("\uFEFF").trim() }.filter(String::isNotEmpty).joinToString("; ")
+
+        /** The text from [start] on, in the alphabet the first byte names. */
+        private fun decode(frame: Frame, start: Int): String {
             if (frame.flags and 0xFF != 0) throw UnsupportedTag("Packed ${frame.id}")
-            if (frame.data.isEmpty()) return ""
+            if (frame.data.size <= start) return ""
             val charset = when (frame.data[0].toInt()) {
                 0 -> Charsets.ISO_8859_1
                 1 -> Charsets.UTF_16
@@ -124,9 +135,7 @@ class Id3 private constructor(private val version: Int, val oldSize: Int, privat
                 3 -> Charsets.UTF_8
                 else -> throw UnsupportedTag("Unknown alphabet in ${frame.id}")
             }
-            // Version 2.4 separates several values with a zero.
-            return String(frame.data, 1, frame.data.size - 1, charset).split('\u0000')
-                .map { it.removePrefix("\uFEFF").trim() }.filter(String::isNotEmpty).joinToString("; ")
+            return String(frame.data, start, frame.data.size - start, charset)
         }
 
         private fun eightBit(b: ByteArray, at: Int) = (0..3).fold(0) { sum, i -> sum shl 8 or (b[at + i].toInt() and 0xFF) }

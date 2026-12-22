@@ -97,6 +97,9 @@ class MainActivity : Activity() {
     private val largeCover by perLook { findViewById<ImageView>(R.id.cover_large) }
     private val queueButton by perLook { findViewById<ImageButton>(R.id.queue) }
     private val queueList by perLook { findViewById<RecyclerView>(R.id.queue_list) }
+    private val lyricsList by perLook { findViewById<LyricsList>(R.id.lyrics_list) }
+    private val lyricsFinder by lazy { LyricsFinder(this) }
+    private val lyricsTicker = Handler(Looper.getMainLooper())
     private val heart by perLook { findViewById<ImageButton>(R.id.favourite) }
     private val addTo by perLook { findViewById<ImageButton>(R.id.add_to) }
     private val controls by perLook { findViewById<Controls>(R.id.controls) }
@@ -131,7 +134,11 @@ class MainActivity : Activity() {
     /** The playlist a picture is being chosen for, in another app. */
     private var pictureFor: String? = null
     private var playerRequested = false
-    private var queueOpen = false
+    private var panel = Panel.COVER
+
+    /** The song whose words are in [lyricsList], or on their way there. */
+    @Volatile
+    private var lyricsOf: String? = null
     private var shownCover: Uri? = null
     private var slide = 0
     private var swiped = false
@@ -520,14 +527,16 @@ class MainActivity : Activity() {
         look.design.setUp(slider)
         slider.onOpening = {
             hideKeyboard()
-            if (queueOpen) showQueue(false) // Coming back always shows the cover; openQueue asks for the list after.
+            if (panel != Panel.COVER) showPanel(Panel.COVER) // Coming back always shows the cover; openQueue asks for the list after.
             // A restored song has no known length until it is prepared.
             controller?.run { if (playbackState == Player.STATE_IDLE) prepare() }
         }
         mini.setOnClickListener { slider.move(open = true) }
         findViewById<View>(R.id.close).setOnClickListener { slider.move(open = false) }
         findViewById<View>(R.id.sleep).setOnClickListener { chooseSleepTimer() }
-        queueButton.setOnClickListener { showQueue(!queueOpen) }
+        queueButton.setOnClickListener { togglePanel(Panel.QUEUE) }
+        findViewById<View>(R.id.lyrics).setOnClickListener { togglePanel(Panel.LYRICS) }
+        lyricsList.onPick = { controller?.seekTo(it) }
         queueList.adapter = queueAdapter
         queueAdapter.dragger.attachToRecyclerView(queueList)
         (queueList.itemAnimator as SimpleItemAnimator).supportsChangeAnimations = false
@@ -688,6 +697,7 @@ class MainActivity : Activity() {
                 } == true) goBack()
             render()
             fillQueue()
+            fillLyrics()
         }
     }
 
@@ -772,6 +782,7 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation")
     @Suppress("DEPRECATION")
     override fun onBackPressed() = when {
+        sheetOpen && panel != Panel.COVER -> showPanel(Panel.COVER)
         sheetOpen -> slider.move(open = false)
         history.isNotEmpty() -> goBack()
         else -> super.onBackPressed()
@@ -1535,7 +1546,8 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION") // The replacement needs Android 6.
         if (Build.VERSION.SDK_INT >= 21) window.statusBarColor = resources.getColor(R.color.status_bar)
         shownCover = null
-        queueOpen = false
+        panel = Panel.COVER
+        lyricsOf = null
         setUpScreen()
         render()
         scrollTo(row, 0)
@@ -1613,22 +1625,68 @@ class MainActivity : Activity() {
 
     private fun openQueue() {
         if (currentId() == null) return toast(getString(R.string.empty_queue))
-        showQueue(true)
         slider.move(open = true)
+        showPanel(Panel.QUEUE)
     }
 
-    /** Swaps the cover for the list of coming songs, and back. */
-    private fun showQueue(open: Boolean) {
-        queueOpen = open
-        findViewById<View>(R.id.cover_frame).show(!open)
-        queueList.show(open)
-        look.design.showQueue(sheet, open)
+    private fun togglePanel(next: Panel) = showPanel(if (panel == next) Panel.COVER else next)
+
+    /** Swaps the cover for the list of coming songs or the words, and back. */
+    private fun showPanel(next: Panel) {
+        panel = next
+        findViewById<View>(R.id.cover_frame).show(next == Panel.COVER)
+        queueList.show(next == Panel.QUEUE)
+        lyricsList.show(next == Panel.LYRICS)
+        look.design.showPanel(sheet, next)
         fillQueue()
         queueList.scrollToPosition(0)
+        fillLyrics()
+    }
+
+    /** Shows the playing song's words, only while they are open: those in its file at once, then any with times from the internet. */
+    private fun fillLyrics() {
+        if (panel != Panel.LYRICS || !onScreen) return
+        lyricsTicker.removeCallbacks(followSong)
+        lyricsTicker.post(followSong)
+        val song = currentSong()
+        if (song != null && song.id == lyricsOf) return
+        lyricsOf = song?.id
+        lyricsList.show(Lyrics(emptyList(), false))
+        if (song == null) return // The library is still loading, and calls this again.
+        fun show(lyrics: Lyrics) = runOnUiThread { if (lyricsOf == song.id) lyricsList.show(lyrics) }
+        fun say(title: Int, detail: Int) = runOnUiThread { if (lyricsOf == song.id) lyricsList.say(title, detail) }
+        say(R.string.finding_lyrics, R.string.finding_lyrics_detail)
+        thread {
+            val own = runCatching { openSong(contentResolver, song).use(Id3::read).lyrics?.let(::parseLyrics) }.getOrNull()
+            fun showAll(lyrics: Lyrics) {
+                show(lyrics)
+                val sounding = lyricsFinder.withSounds(song, lyrics)
+                if (sounding !== lyrics) show(sounding)
+            }
+            if (own != null) showAll(own)
+            if (own?.timed == true || lyricsOf != song.id) return@thread
+            runCatching { lyricsFinder.find(song) }.onSuccess {
+                if (it != null && (it.timed || own == null)) showAll(it)
+                else if (own == null) say(R.string.no_lyrics, R.string.no_lyrics_detail)
+            }.onFailure {
+                Log.w("Lyrics", it)
+                if (own == null) say(R.string.lyrics_offline, R.string.lyrics_offline_detail)
+                runOnUiThread { if (lyricsOf == song.id) lyricsOf = null } // Opening them again tries again.
+            }
+        }
+    }
+
+    /** Runs ten times a second while the words show, so a line lights up when it is sung, also after a seek. */
+    private val followSong = object : Runnable {
+        override fun run() {
+            if (panel != Panel.LYRICS || !onScreen || !sheetOpen) return
+            controller?.let { lyricsList.follow(it.currentPosition + 150) } // Early by as long as the light takes to come up.
+            lyricsTicker.postDelayed(this, 100)
+        }
     }
 
     private fun fillQueue() {
-        if (!queueOpen || !onScreen) return
+        if (panel != Panel.QUEUE || !onScreen) return
         val atTop = !queueList.canScrollVertically(-1)
         queueAdapter.show(upNext())
         if (atTop) queueList.scrollToPosition(0) // Otherwise going back a song would hide it above.
@@ -1699,6 +1757,7 @@ class MainActivity : Activity() {
         markPlaying(list, adapter)
 
         showMoving()
+        fillLyrics()
         if (current == null || typing) return mini.hide()
         mini.show()
         val song = current.mediaMetadata
@@ -1732,7 +1791,7 @@ class MainActivity : Activity() {
             if (cover == null) largeCover.setImageResource(R.drawable.ic_no_cover)
             else largeCover.setImageBitmap(cover)
         }
-        if (slide != 0 && sheetOpen && !queueOpen && !coverSwiper.isDragging) coverSwiper.slideIn(slide) {
+        if (slide != 0 && sheetOpen && panel == Panel.COVER && !coverSwiper.isDragging) coverSwiper.slideIn(slide) {
             coverPeek.setImageDrawable(largeCover.drawable)
             show()
         } else show()

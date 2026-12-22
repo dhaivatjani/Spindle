@@ -16,6 +16,8 @@
     <dimen name="panel_overlap">84dp</dimen>
     <dimen name="top_bar_height">48dp</dimen>
     <color name="tile">#17171B</color>
+    <color name="note_circle">#1FFFFFFF</color>
+    <color name="note_icon">@color/accent</color>
     <dimen name="tile_corner">0dp</dimen>
     <bool name="big_title">true</bool>
 
@@ -138,6 +140,11 @@
     <style name="SheetArtist" parent="@style/ScrollingText">
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:textSize">19sp</item>
+    </style>
+    <style name="Lyrics">
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">24sp</item>
     </style>
     <style name="TileTitle">
         <item name="android:fontFamily">sans-serif-light</item>

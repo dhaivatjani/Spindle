@@ -13,6 +13,7 @@
     <dimen name="panel_overlap">0dp</dimen>
     <dimen name="top_bar_height">56dp</dimen>
     <color name="tile">#DDE8EB</color>
+    <color name="note_circle">#F6F9FA</color>
     <dimen name="tile_corner">4dp</dimen>
     <bool name="big_title">false</bool>
 
@@ -107,6 +108,11 @@
         <item name="android:fontFamily">sans-serif-condensed</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:textSize">18sp</item>
+    </style>
+    <style name="Lyrics">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">24sp</item>
     </style>
     <style name="TileTitle">
         <item name="android:fontFamily">sans-serif-condensed</item>

@@ -54,6 +54,22 @@ class Id3Test {
     }
 
     @Test
+    fun readsLyrics() {
+        val utf16 = { text: String -> byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE) }
+        val words = "[Chorus]\n\u0928\u092f\u093e\n\nEnd"
+        val wide = byteArrayOf(1) + "XXX".toByteArray() + utf16("\u0000") + utf16(words)
+        val timed = byteArrayOf(3) + "engnote\u0000[00:01.50]One\r\n[00:04.00][01:04.00] Two\u0000".toByteArray()
+        for (version in 3..4) {
+            assertEquals(words, read(tagged(version, "USLT" to wide)).lyrics)
+            assertEquals("[00:01.50]One\r\n[00:04.00][01:04.00] Two", read(tagged(version, "USLT" to timed)).lyrics)
+            for (empty in listOf(ByteArray(0), byteArrayOf(0) + "eng\u0000".toByteArray())) {
+                assertEquals(null, read(tagged(version, "USLT" to empty)).lyrics)
+            }
+        }
+        assertEquals(null, read(sound).lyrics)
+    }
+
+    @Test
     fun addsATagWhereThereIsNone() {
         val new = edit(sound, mapOf(Field.TITLE to "First"))
         assertEquals("First", read(new)[Field.TITLE])

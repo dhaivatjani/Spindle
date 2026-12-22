@@ -95,6 +95,7 @@ class Controls(context: Context, attrs: AttributeSet?) : FrameLayout(context, at
         enable(next, player != null && player.nextMediaItemIndex != INDEX_UNSET)
         shuffle?.run {
             val on = player?.shuffleModeEnabled == true
+            isActivated = on // Dial's keys turn red.
             setImageResource(if (on) R.drawable.exo_legacy_controls_shuffle_on else R.drawable.exo_legacy_controls_shuffle_off)
             contentDescription = context.getString(
                 if (on) R.string.exo_controls_shuffle_on_description else R.string.exo_controls_shuffle_off_description
@@ -106,6 +107,7 @@ class Controls(context: Context, attrs: AttributeSet?) : FrameLayout(context, at
                 Player.REPEAT_MODE_ALL -> R.drawable.exo_legacy_controls_repeat_all to R.string.exo_controls_repeat_all_description
                 else -> R.drawable.exo_legacy_controls_repeat_off to R.string.exo_controls_repeat_off_description
             }
+            isActivated = player != null && player.repeatMode != Player.REPEAT_MODE_OFF
             setImageResource(image)
             contentDescription = context.getString(label)
         }

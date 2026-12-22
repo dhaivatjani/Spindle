@@ -49,6 +49,9 @@ private class Name(title: String) {
     val kinds = words intersect KINDS
 }
 
+/** A title without guests, brackets and signs, for looking it up elsewhere. */
+fun searchTitle(title: String) = Name(title).main
+
 private fun people(names: List<String>) =
     names.flatMap { it.split(", ", "; ", " & ", " feat. ", " ft. ") }.map(::simple).filter(String::isNotEmpty).toSet()
 
