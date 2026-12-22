@@ -51,16 +51,16 @@ Switch between them at any time from the palette button.
     <th width="25%">Dial</th>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/default-list.jpg" alt="Song list in Default: dark, with small covers and pink highlights"></td>
-    <td width="25%"><img src="docs/big-type-list.jpg" alt="Song list in Big Type: large thin text on black"></td>
-    <td width="25%"><img src="docs/crate-list.jpg" alt="Song list in Crate: each row takes its colour from the album cover"></td>
-    <td width="25%"><img src="docs/dial-list.jpg" alt="Song list in Dial: a pale radio with a red needle under the tabs"></td>
+    <td width="25%"><img src="docs/default-list.jpg" width="140" alt="Song list in Default: dark, with small covers and pink highlights"></td>
+    <td width="25%"><img src="docs/big-type-list.jpg" width="140" alt="Song list in Big Type: large thin text on black"></td>
+    <td width="25%"><img src="docs/crate-list.jpg" width="140" alt="Song list in Crate: each row takes its colour from the album cover"></td>
+    <td width="25%"><img src="docs/dial-list.jpg" width="140" alt="Song list in Dial: a pale radio with a red needle under the tabs"></td>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/default-player.jpg" alt="Player in Default: cover over a blurred background"></td>
-    <td width="25%"><img src="docs/big-type-player.jpg" alt="Player in Big Type: a huge song title over the cover"></td>
-    <td width="25%"><img src="docs/crate-player.jpg" alt="Player in Crate: the screen takes the cover's colour"></td>
-    <td width="25%"><img src="docs/dial-player.jpg" alt="Player in Dial: the song shown as a tuning scale"></td>
+    <td width="25%"><img src="docs/default-player.jpg" width="140" alt="Player in Default: cover over a blurred background"></td>
+    <td width="25%"><img src="docs/big-type-player.jpg" width="140" alt="Player in Big Type: a huge song title over the cover"></td>
+    <td width="25%"><img src="docs/crate-player.jpg" width="140" alt="Player in Crate: the screen takes the cover's colour"></td>
+    <td width="25%"><img src="docs/dial-player.jpg" width="140" alt="Player in Dial: the song shown as a tuning scale"></td>
   </tr>
 </table>
 
@@ -100,9 +100,9 @@ Added to Spindle since the last version of this page. All four versions have it.
     <th width="33%">Favourites</th>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/albums-by-year.jpg" alt="Albums tab sorted by newest year, with the year shown on each album"></td>
-    <td width="33%"><img src="docs/sort-list.jpg" alt="The list of eight ways to sort albums"></td>
-    <td width="33%"><img src="docs/playlists.jpg" alt="Playlists tab with a white heart on the Favourites cover"></td>
+    <td width="33%"><img src="docs/albums-by-year.jpg" width="200" alt="Albums tab sorted by newest year, with the year shown on each album"></td>
+    <td width="33%"><img src="docs/sort-list.jpg" width="200" alt="The list of eight ways to sort albums"></td>
+    <td width="33%"><img src="docs/playlists.jpg" width="200" alt="Playlists tab with a white heart on the Favourites cover"></td>
   </tr>
 </table>
 
@@ -137,16 +137,16 @@ They were built and tested on a **Sony Xperia mini (ST15i)** running **Android 4
     <th width="25%">Dial</th>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/android-4/default-list.jpg" alt="Song list in Default on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/big-type-list.jpg" alt="Song list in Big Type on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/crate-list.jpg" alt="Song list in Crate on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/dial-list.jpg" alt="Song list in Dial on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/default-list.jpg" width="140" alt="Song list in Default on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/big-type-list.jpg" width="140" alt="Song list in Big Type on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/crate-list.jpg" width="140" alt="Song list in Crate on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/dial-list.jpg" width="140" alt="Song list in Dial on the Xperia mini"></td>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/android-4/default-player.jpg" alt="Player in Default on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/big-type-player.jpg" alt="Player in Big Type on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/crate-player.jpg" alt="Player in Crate on the Xperia mini"></td>
-    <td width="25%"><img src="docs/android-4/dial-player.jpg" alt="Player in Dial on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/default-player.jpg" width="140" alt="Player in Default on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/big-type-player.jpg" width="140" alt="Player in Big Type on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/crate-player.jpg" width="140" alt="Player in Crate on the Xperia mini"></td>
+    <td width="25%"><img src="docs/android-4/dial-player.jpg" width="140" alt="Player in Dial on the Xperia mini"></td>
   </tr>
 </table>
 
