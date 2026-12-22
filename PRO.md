@@ -6,7 +6,7 @@ Spindle Pro is [Spindle](README.md) with your Spotify playlists, photos of your 
 
 **It still plays only the songs on your phone.** Pro reads your playlists' song lists from Spotify and finds those songs among your own files. It doesn't play or download music from Spotify.
 
-There are two builds: one for Android 5.1 or newer, and [one for Android 4](#spindle-pro-for-android-4). Both are on the [`spotify` branch](https://github.com/dhaivatjani/Spindle/tree/spotify), and the [README](README.md#build-it) shows how to build them.
+There are two builds: one for Android 5.1 or newer, and [one for Android 4](#spindle-pro-for-android-4). Both are on the [`spindle-pro` branch](https://github.com/dhaivatjani/Spindle/tree/spindle-pro), and the [README](README.md#build-it) shows how to build them.
 
 <table>
   <tr>
