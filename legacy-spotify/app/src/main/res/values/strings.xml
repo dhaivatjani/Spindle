@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Spindle Lyrics</string>
+    <string name="app_name">Spindle Pro</string>
     <string name="no_songs">No music found on this device</string>
     <string name="need_permission">Music access is off. Tap here to open settings and allow it.</string>
     <string name="cannot_play">Can\'t play this file</string>
