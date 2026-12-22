@@ -36,7 +36,7 @@ There are two builds: one for Android 5.1 or newer, and [one for Android 4](#spi
   </tr>
   <tr>
     <td width="50%"><img src="docs/pro/spotify-list.jpg" alt="Spotify playlists, searched for the word mix"></td>
-    <td width="50%"><img src="docs/pro/matches.jpg" alt="A playlist with one song to confirm, already ticked, and ten that are not on the phone"></td>
+    <td width="50%"><img src="docs/pro/matches.jpg" alt="A playlist with 47 of 51 songs found, and four to confirm, one of them ticked"></td>
   </tr>
 </table>
 
