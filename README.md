@@ -11,7 +11,7 @@ There are four versions: **Spindle** and **Spindle Pro**, each for newer and for
 | | Android 5.1 or newer | Android 4.0.3 to 5.0 |
 |---|---|---|
 | **Fully offline** | **Spindle**<br>[`themed/` on the `offline` branch](https://github.com/dhaivatjani/Spindle/tree/offline/themed) | **Spindle for Android 4**<br>[`legacy/` on the `offline` branch](https://github.com/dhaivatjani/Spindle/tree/offline/legacy) |
-| **With Spotify playlists, artist photos and synced lyrics** | **Spindle Pro**<br>[`themed/` on the `spotify` branch](https://github.com/dhaivatjani/Spindle/tree/spotify/themed) | **Spindle Pro for Android 4**<br>[`legacy-spotify/` on the `spotify` branch](https://github.com/dhaivatjani/Spindle/tree/spotify/legacy-spotify) |
+| **With Spotify playlists, artist photos and synced lyrics** | **Spindle Pro**<br>[`themed/` on the `spindle-pro` branch](https://github.com/dhaivatjani/Spindle/tree/spindle-pro/themed) | **Spindle Pro for Android 4**<br>[`legacy-spotify/` on the `spindle-pro` branch](https://github.com/dhaivatjani/Spindle/tree/spindle-pro/legacy-spotify) |
 
 Two questions decide it:
 
@@ -166,8 +166,8 @@ You need JDK 17 and the Android SDK (platform 36), with `ANDROID_HOME` pointing 
 |---|---|---|
 | Spindle | `git checkout offline` | `./gradlew -p themed assembleRelease` |
 | Spindle for Android 4 | `git checkout offline` | `./gradlew -p legacy assembleRelease` |
-| Spindle Pro | `git checkout spotify` | `./gradlew -p themed assembleRelease` |
-| Spindle Pro for Android 4 | `git checkout spotify` | `./gradlew -p legacy-spotify assembleRelease` |
+| Spindle Pro | `git checkout spindle-pro` | `./gradlew -p themed assembleRelease` |
+| Spindle Pro for Android 4 | `git checkout spindle-pro` | `./gradlew -p legacy-spotify assembleRelease` |
 
 On Windows, use `gradlew.bat` instead of `./gradlew`. The app is saved as `app/build/outputs/apk/release/app-release.apk` inside that version's folder.
 
@@ -181,8 +181,8 @@ Release builds are signed with your computer's debug key, so there is nothing el
 |---|---|---|
 | `themed/` | `offline` | **Spindle** |
 | `legacy/` | `offline` | **Spindle for Android 4** |
-| `themed/` | `spotify` | **Spindle Pro** |
-| `legacy-spotify/` | `spotify` | **Spindle Pro for Android 4** |
+| `themed/` | `spindle-pro` | **Spindle Pro** |
+| `legacy-spotify/` | `spindle-pro` | **Spindle Pro for Android 4** |
 | `app/` | both | The original player that Spindle grew from |
 | `designs/` | both | Early versions of Big Type, Crate and Dial as separate apps |
 
