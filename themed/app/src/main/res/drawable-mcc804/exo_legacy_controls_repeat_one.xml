@@ -1,11 +1,11 @@
-<!-- Replaces the Media3 icon of the same name: brighter when off, dot when on. -->
+<!-- Replaces the Media3 icon of the same name. On: pink in a pink circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="28dp"
-    android:height="28dp"
-    android:viewportWidth="28"
-    android:viewportHeight="28">
-    <group android:translateX="2" android:translateY="2">
-        <path android:fillColor="#FFFFFF" android:pathData="M7,7h10v3l4,-4l-4,-4v3H5v6h2zM17,17H7v-3l-4,4l4,4v-3h12v-6h-2zM13,15V9h-1l-2,1v1h1.5v4z" />
+    android:width="42dp"
+    android:height="42dp"
+    android:viewportWidth="42"
+    android:viewportHeight="42">
+    <path android:fillColor="#4A2329" android:pathData="M0,21a21,21 0,1 1,42 0a21,21 0,1 1,-42 0z" />
+    <group android:translateX="9" android:translateY="9">
+        <path android:fillColor="#FF5C70" android:pathData="M7,7h10v3l4,-4l-4,-4v3H5v6h2zM17,17H7v-3l-4,4l4,4v-3h12v-6h-2zM13,15V9h-1l-2,1v1h1.5v4z" />
     </group>
-    <path android:fillColor="#FFFFFF" android:pathData="M12.6,26.6a1.4,1.4 0,1 1,2.8 0a1.4,1.4 0,1 1,-2.8 0z" />
 </vector>

@@ -30,13 +30,13 @@
             android:scaleType="fitCenter"
             android:layout_width="0dp"
             android:layout_height="44dp"
-            android:paddingLeft="4dp"
-            android:paddingTop="21dp"
-            android:paddingRight="4dp"
-            android:paddingBottom="25dp"
+            android:paddingLeft="0dp"
+            android:paddingTop="5dp"
+            android:paddingRight="0dp"
+            android:paddingBottom="9dp"
             android:layout_marginLeft="2dp"
             android:layout_marginRight="2dp"
-            android:background="@drawable/key"
+            android:background="@drawable/toggle_key"
             android:layout_weight="1" />
 
         <ImageButton
@@ -113,13 +113,13 @@
             android:scaleType="fitCenter"
             android:layout_width="0dp"
             android:layout_height="44dp"
-            android:paddingLeft="4dp"
-            android:paddingTop="21dp"
-            android:paddingRight="4dp"
-            android:paddingBottom="25dp"
+            android:paddingLeft="0dp"
+            android:paddingTop="5dp"
+            android:paddingRight="0dp"
+            android:paddingBottom="9dp"
             android:layout_marginLeft="2dp"
             android:layout_marginRight="2dp"
-            android:background="@drawable/key"
+            android:background="@drawable/toggle_key"
             android:layout_weight="1" />
     </LinearLayout>
 </LinearLayout>

@@ -567,6 +567,7 @@ class MainActivity : Activity() {
         player.addListener(playerListener)
         controls.player = player
         mini.player = player
+        showModes()
         showCurrent()
         fillQueue()
     }
@@ -736,6 +737,7 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation")
     @Suppress("DEPRECATION")
     override fun onBackPressed() = when {
+        sheetOpen && queueOpen -> showQueue(false)
         sheetOpen -> slider.move(open = false)
         history.isNotEmpty() -> goBack()
         else -> super.onBackPressed()
@@ -1382,7 +1384,12 @@ class MainActivity : Activity() {
             if (onScreen) showCurrent() // Its name or cover may have been edited.
         }
 
-        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = fillQueue()
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            showModes()
+            fillQueue()
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) = showModes()
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) =
             look.design.showPlaying(sheet, playWhenReady)
@@ -1390,6 +1397,13 @@ class MainActivity : Activity() {
         override fun onIsPlayingChanged(isPlaying: Boolean) = showMoving()
 
         override fun onPlayerError(error: PlaybackException) = toast(getString(R.string.cannot_play))
+    }
+
+    /** Dial's keys turn red while on; the other looks only need their icons. */
+    private fun showModes() {
+        val player = controller ?: return
+        controls.findViewById<View>(androidx.media3.ui.R.id.exo_shuffle).isActivated = player.shuffleModeEnabled
+        controls.findViewById<View>(androidx.media3.ui.R.id.exo_repeat_toggle).isActivated = player.repeatMode != Player.REPEAT_MODE_OFF
     }
 
     private fun showMoving() {

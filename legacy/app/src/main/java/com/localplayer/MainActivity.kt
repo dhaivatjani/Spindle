@@ -729,6 +729,7 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation")
     @Suppress("DEPRECATION")
     override fun onBackPressed() = when {
+        sheetOpen && queueOpen -> showQueue(false)
         sheetOpen -> slider.move(open = false)
         history.isNotEmpty() -> goBack()
         else -> super.onBackPressed()
