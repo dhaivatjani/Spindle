@@ -122,24 +122,28 @@ Pro never asks for the Client Secret, so don't share it with anyone.
 
 <table>
   <tr>
-    <th width="33%">Playlists</th>
-    <th width="33%">A playlist from Spotify</th>
-    <th width="33%">The photo card</th>
+    <th width="25%">Playlists</th>
+    <th width="25%">A playlist from Spotify</th>
+    <th width="25%">Find a playlist</th>
+    <th width="25%">Match your songs</th>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/pro/android-4/playlists.jpg" alt="Playlists tab on the Xperia mini"></td>
-    <td width="33%"><img src="docs/pro/android-4/synced-playlist.jpg" alt="A synced playlist's page on the Xperia mini"></td>
-    <td width="33%"><img src="docs/pro/android-4/artist-photos.jpg" alt="The artist photo card on the Xperia mini, with fetching off"></td>
+    <td width="25%"><img src="docs/pro/android-4/playlists.jpg" alt="Playlists tab on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/synced-playlist.jpg" alt="A synced playlist's page on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/spotify-list.jpg" alt="Spotify playlists, searched for the word mix, on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/matches.jpg" alt="A playlist with 47 of 51 songs found, on the Xperia mini"></td>
   </tr>
   <tr>
-    <th width="33%">Songs</th>
-    <th width="33%">Albums by year</th>
-    <th width="33%">The sort list</th>
+    <th width="25%">Artists</th>
+    <th width="25%">The photo card</th>
+    <th width="25%">An artist's page</th>
+    <th width="25%">Lyrics</th>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/pro/android-4/songs.jpg" alt="Songs tab on the Xperia mini"></td>
-    <td width="33%"><img src="docs/pro/android-4/albums-by-year.jpg" alt="Albums sorted by newest year on the Xperia mini"></td>
-    <td width="33%"><img src="docs/pro/android-4/sort-list.jpg" alt="The list of ways to sort albums on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/artists.jpg" alt="Artists tab with photos from Spotify on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/artist-photos.jpg" alt="The artist photo card, open, on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/artist-page.jpg" alt="An artist's page with a large photo on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/lyrics.jpg" alt="Lyrics in place of the cover on the Xperia mini"></td>
   </tr>
 </table>
 
