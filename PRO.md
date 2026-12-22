@@ -29,6 +29,17 @@ There are two builds: one for Android 5.1 or newer, and [one for Android 4](#spi
 
 ## Spotify playlists
 
+<table>
+  <tr>
+    <th width="50%">Find a playlist</th>
+    <th width="50%">Match it with your songs</th>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/pro/spotify-list.jpg" alt="Spotify playlists, searched for the word mix"></td>
+    <td width="50%"><img src="docs/pro/matches.jpg" alt="A playlist with one song to confirm, already ticked, and ten that are not on the phone"></td>
+  </tr>
+</table>
+
 ### Find a playlist
 
 **From Spotify** lists every playlist on your account. You can search it by name and sort it six ways:
@@ -83,6 +94,8 @@ A large library takes a while. Pro waits a few seconds between artists, because 
 Spaces, dots and accents in names don't matter: "100 RBH" and "100RBH" are the same artist.
 
 ## Lyrics
+
+<p><img src="docs/pro/lyrics.jpg" width="274" alt="Lyrics in place of the cover, with the line being sung lit up"></p>
 
 Tap the quote marks at the top of the player to swap the cover for the song's lyrics. The line being sung lights up and the list follows the song. Tap a line to jump to it. Tap the quote marks again, or press Back, to return to the cover.
 
