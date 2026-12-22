@@ -11,17 +11,17 @@ There are four versions: **Spindle** and **Spindle Pro**, each for newer and for
 | | Android 5.1 or newer | Android 4.0.3 to 5.0 |
 |---|---|---|
 | **Fully offline** | **Spindle**<br>[`themed/` on the `offline` branch](https://github.com/dhaivatjani/Spindle/tree/offline/themed) | **Spindle for Android 4**<br>[`legacy/` on the `offline` branch](https://github.com/dhaivatjani/Spindle/tree/offline/legacy) |
-| **With Spotify playlists and artist photos** | **Spindle Pro**<br>[`themed/` on the `spotify` branch](https://github.com/dhaivatjani/Spindle/tree/spotify/themed) | **Spindle Pro for Android 4**<br>[`legacy-spotify/` on the `spotify` branch](https://github.com/dhaivatjani/Spindle/tree/spotify/legacy-spotify) |
+| **With Spotify playlists, artist photos and synced lyrics** | **Spindle Pro**<br>[`themed/` on the `spotify` branch](https://github.com/dhaivatjani/Spindle/tree/spotify/themed) | **Spindle Pro for Android 4**<br>[`legacy-spotify/` on the `spotify` branch](https://github.com/dhaivatjani/Spindle/tree/spotify/legacy-spotify) |
 
 Two questions decide it:
 
-1. **Do you want anything from Spotify?** If not, take Spindle.
+1. **Do you want Spotify playlists, artist photos or lyrics?** If not, take Spindle.
 2. **How old is your phone?** The Android 4 versions are for phones that can't run the main ones.
 
 ### Why there are four
 
 - **Spindle** is the base: a complete player that can't go online. It never asks for internet permission, so Android itself keeps it offline.
-- **Spindle Pro** is Spindle plus the things that need the internet: finding your Spotify playlists among the songs on your phone, and showing photos of your artists. It's a separate app so that Spindle can stay fully offline. **[Read what Pro can do](PRO.md).**
+- **Spindle Pro** is Spindle plus the things that need the internet: finding your Spotify playlists among the songs on your phone, showing photos of your artists and showing synced lyrics. It's a separate app so that Spindle can stay fully offline. **[Read what Pro can do](PRO.md).**
 - **The two Android 4 versions** exist because the main ones play music with Media3, which needs Android 5. They use Android's own player instead, and their screens are fitted to small phones.
 
 ### Side by side
@@ -34,7 +34,8 @@ Two questions decide it:
 | Four themes | Yes | Yes | Yes | Yes |
 | Spotify playlists | No | No | Yes | Yes |
 | Artist photos | No | No | Yes | Yes |
-| Internet permission | Never asked for | Never asked for | Used for Spotify only | Used for Spotify only |
+| Synced lyrics | No | No | Yes | Yes |
+| Internet permission | Never asked for | Never asked for | Used for Spotify and lyrics only | Used for Spotify and lyrics only |
 
 They all install beside each other, so you can try more than one. Each keeps its own playlists.
 
@@ -119,6 +120,8 @@ Added to Spindle since the last version of this page. All four versions have it.
 - **Years on albums,** beside the artist and the number of songs.
 - **Tabs keep their place.** Come back to a tab and it's where you left it.
 - **A heart on Favourites.** Its cover has a small white heart and can't be changed, so it's always easy to find.
+- **Shuffle and repeat light up** in the theme's colour when they're on.
+- **Back closes the queue first,** then the player.
 - **A turntable icon in the status bar** while music plays.
 - **Fixes on Android 4:** album and playlist covers show whole on short screens, and changing the theme no longer leaves the last theme's colours behind.
 
