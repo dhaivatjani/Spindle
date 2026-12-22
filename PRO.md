@@ -15,9 +15,9 @@ There are two builds: one for Android 5.1 or newer, and [one for Android 4](#spi
     <th width="33%">Artists</th>
   </tr>
   <tr>
-    <td width="33%"><img src="docs/pro/playlists.jpg" alt="Playlists tab with a From Spotify button and Spotify's mark on a synced playlist"></td>
-    <td width="33%"><img src="docs/pro/synced-playlist.jpg" alt="A playlist's page with a Sync with Spotify button"></td>
-    <td width="33%"><img src="docs/pro/artists.jpg" alt="Artists tab with photos from Spotify"></td>
+    <td width="33%"><img src="docs/pro/playlists.jpg" width="200" alt="Playlists tab with a From Spotify button and Spotify's mark on a synced playlist"></td>
+    <td width="33%"><img src="docs/pro/synced-playlist.jpg" width="200" alt="A playlist's page with a Sync with Spotify button"></td>
+    <td width="33%"><img src="docs/pro/artists.jpg" width="200" alt="Artists tab with photos from Spotify"></td>
   </tr>
 </table>
 
@@ -35,8 +35,8 @@ There are two builds: one for Android 5.1 or newer, and [one for Android 4](#spi
     <th width="50%">Match it with your songs</th>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/pro/spotify-list.jpg" alt="Spotify playlists, searched for the word mix"></td>
-    <td width="50%"><img src="docs/pro/matches.jpg" alt="A playlist with 47 of 51 songs found, and four to confirm, one of them ticked"></td>
+    <td width="50%"><img src="docs/pro/spotify-list.jpg" width="274" alt="Spotify playlists, searched for the word mix"></td>
+    <td width="50%"><img src="docs/pro/matches.jpg" width="274" alt="A playlist with 47 of 51 songs found, and four to confirm, one of them ticked"></td>
   </tr>
 </table>
 
@@ -76,8 +76,8 @@ Spotify doesn't let apps read the playlists it makes itself.
     <th width="50%">An artist's page</th>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/pro/artist-photos.jpg" alt="The Artist photos from Spotify card, open, with its two switches and progress"></td>
-    <td width="50%"><img src="docs/pro/artist-page.jpg" alt="An artist's page with a large photo from Spotify"></td>
+    <td width="50%"><img src="docs/pro/artist-photos.jpg" width="274" alt="The Artist photos from Spotify card, open, with its two switches and progress"></td>
+    <td width="50%"><img src="docs/pro/artist-page.jpg" width="274" alt="An artist's page with a large photo from Spotify"></td>
   </tr>
 </table>
 
@@ -128,10 +128,10 @@ Pro never asks for the Client Secret, so don't share it with anyone.
     <th width="25%">Match your songs</th>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/pro/android-4/playlists.jpg" alt="Playlists tab on the Xperia mini"></td>
-    <td width="25%"><img src="docs/pro/android-4/synced-playlist.jpg" alt="A synced playlist's page on the Xperia mini"></td>
-    <td width="25%"><img src="docs/pro/android-4/spotify-list.jpg" alt="Spotify playlists, searched for the word mix, on the Xperia mini"></td>
-    <td width="25%"><img src="docs/pro/android-4/matches.jpg" alt="A playlist with 47 of 51 songs found, on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/playlists.jpg" width="140" alt="Playlists tab on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/synced-playlist.jpg" width="140" alt="A synced playlist's page on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/spotify-list.jpg" width="140" alt="Spotify playlists, searched for the word mix, on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/matches.jpg" width="140" alt="A playlist with 47 of 51 songs found, on the Xperia mini"></td>
   </tr>
   <tr>
     <th width="25%">Artists</th>
@@ -140,10 +140,10 @@ Pro never asks for the Client Secret, so don't share it with anyone.
     <th width="25%">Lyrics</th>
   </tr>
   <tr>
-    <td width="25%"><img src="docs/pro/android-4/artists.jpg" alt="Artists tab with photos from Spotify on the Xperia mini"></td>
-    <td width="25%"><img src="docs/pro/android-4/artist-photos.jpg" alt="The artist photo card, open, on the Xperia mini"></td>
-    <td width="25%"><img src="docs/pro/android-4/artist-page.jpg" alt="An artist's page with a large photo on the Xperia mini"></td>
-    <td width="25%"><img src="docs/pro/android-4/lyrics.jpg" alt="Lyrics in place of the cover on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/artists.jpg" width="140" alt="Artists tab with photos from Spotify on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/artist-photos.jpg" width="140" alt="The artist photo card, open, on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/artist-page.jpg" width="140" alt="An artist's page with a large photo on the Xperia mini"></td>
+    <td width="25%"><img src="docs/pro/android-4/lyrics.jpg" width="140" alt="Lyrics in place of the cover on the Xperia mini"></td>
   </tr>
 </table>
 
